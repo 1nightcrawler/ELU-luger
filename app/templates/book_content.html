@@ -5,9 +5,12 @@
 {% endblock %}
 {% block content %}
 <div id="book-content-wrapper">
-    <div id="book-content">
-        
-    </div>
+    <div id="book-content" class="whitespace-pre-wrap" aria-busy="true"></div>
+    <svg id="highlighter-layer" aria-hidden="true">
+        <rect id="highlighter-hit-area" x="0" y="0" fill="transparent" pointer-events="none">
+
+        </rect>
+    </svg>
 </div>
 {% endblock %}
 {% block footer %}
@@ -16,9 +19,15 @@
 {% block scripts %}
 <script>
     const bookText = document.querySelector("#book-content");
-    const status = document.querySelector("#status");
-    const errorMessage = document.querySelector("#error-message");
-    const contentUrl = {{ url_for("api.get_book_content", book_id=book_id)|tojson }};
+    const wrapper = document.querySelector("#book-content-wrapper");
+    const layer = document.querySelector("#highlighter-layer");
+    const hitArea = document.querySelector("#highlighter-hit-area");
+
+    const bookId = {{ book_id|tojson }};
+    const contentUrl =
+        {{ url_for("api.get_book_content", book_id=book_id)|tojson }};
+    const storageKey = `book-ink:${bookId}`;
+    const svgNamespace = "http://www.w3.org/2000/svg";
 
     fetch(contentUrl)
         .then(response => {
@@ -28,6 +37,7 @@
             return response.json();
         })
         .then(data => {
+            console.log(data.content);
             bookText.textContent = data.content;
             bookText.setAttribute("aria-busy", "false");
             status.hidden = true;

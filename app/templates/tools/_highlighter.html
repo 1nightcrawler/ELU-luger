@@ -1,0 +1,189 @@
+<button
+    id="toggle-highlighter"
+    type="button"
+    aria-label="Toggle highlighter menu"
+    aria-expanded="false"
+    aria-controls="highlighter-menu"
+>
+    <img
+        src="{{ url_for('static', filename='icons/pen-line.svg') }}"
+        aria-hidden="true"
+        class="size-6"
+    >
+</button>
+<div
+    id="highlighter-menu"
+    class="fixed z-40 flex w-max flex-nowrap justify-center items-center gap-2 p-3 border border-black rounded-2xl bg-white cursor-move touch-none select-none hidden"
+    role="group"
+    aria-label="Highlighter tools"
+>
+    <button type="button" id="highlighter-eraser" aria-label="Erase highlights">
+        <span
+            aria-hidden="true"
+            class="flex size-8 bg-pink-300 self-center justify-center"
+            style="
+                mask: url('{{ url_for(`static`, filename=`icons/eraser.svg`) }}') center / contain no-repeat;
+                -webkit-mask: url('{{ url_for(`static`, filename=`icons/eraser.svg`) }}') center / contain no-repeat;"
+        ></span>
+    </button>
+    <button type="button" id="highlighter-pink" aria-label="Select pink highlighter" class="size-8 rounded-full bg-pink-300"></button>
+    <button type="button" id="highlighter-blue" aria-label="Select pink highlighter" class="size-8 rounded-full bg-blue-300"></button>
+    <button type="button" id="highlighter-yellow" aria-label="Select pink highlighter" class="size-8 rounded-full bg-yellow-300"></button>
+</div>
+<script>
+    // This template is included in the header, before <main> and <footer>
+    // have been parsed, so initialize once the whole document is available.
+    document.addEventListener("DOMContentLoaded", () => {
+        const toggle = document.querySelector("#toggle-highlighter");
+        const menu = document.querySelector("#highlighter-menu");
+
+        const main = document.querySelector("main");
+        const header = document.querySelector("#header");
+        const footer = document.querySelector("footer");
+
+        if (!toggle || !menu || !main || !header || !footer) return;
+
+        const inset = 12;
+        const snapDistance = 30;
+
+        let hasPosition = false;
+        let drag = null;
+
+        function getContentBounds() {
+            const mainRect = main.getBoundingClientRect();
+            const headerRect = header.getBoundingClientRect();
+            const footerRect = footer.getBoundingClientRect();
+
+            return {
+                left: mainRect.left + inset,
+                right: mainRect.right - inset,
+                top: Math.max(mainRect.top, headerRect.bottom) + inset,
+                bottom: Math.min(mainRect.bottom, footerRect.top) - inset,
+            };
+        }
+
+        function setMenuPosition(left, top) {
+            const bounds = getContentBounds();
+            const menuRect = menu.getBoundingClientRect();
+            const maxLeft = Math.max(bounds.left, bounds.right - menuRect.width);
+            const maxTop = Math.max(bounds.top, bounds.bottom - menuRect.height);
+
+            menu.style.left = `${Math.min(Math.max(left, bounds.left), maxLeft)}px`;
+            menu.style.top = `${Math.min(Math.max(top, bounds.top), maxTop)}px`;
+        }
+
+        function putMenuAtBottomRight() {
+            const bounds = getContentBounds();
+            const menuRect = menu.getBoundingClientRect();
+
+            setMenuPosition(
+                bounds.right - menuRect.width,
+                bounds.bottom - menuRect.height
+            );
+        }
+
+        function snapToNearbyCorner() {
+            const bounds = getContentBounds();
+            const menuRect = menu.getBoundingClientRect();
+            const left = bounds.left;
+            const right = Math.max(left, bounds.right - menuRect.width);
+            const top = bounds.top;
+            const bottom = Math.max(top, bounds.bottom - menuRect.height);
+
+            const corners = [
+                { left, top },
+                { left: right, top },
+                { left, top: bottom },
+                { left: right, top: bottom },
+            ];
+
+            let nearestCorner = null;
+            let nearestDistance = Infinity;
+
+            for (const corner of corners) {
+                const distance = Math.hypot(
+                    menuRect.left - corner.left,
+                    menuRect.top - corner.top
+                );
+
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestCorner = corner;
+                }
+            }
+
+            if (nearestDistance <= snapDistance) {
+                setMenuPosition(nearestCorner.left, nearestCorner.top);
+            }
+        }
+
+        toggle.addEventListener("click", () => {
+            const opening = menu.classList.contains("hidden");
+            menu.classList.toggle("hidden");
+            toggle.setAttribute("aria-expanded", String(opening));
+
+            if (opening && !hasPosition) {
+                requestAnimationFrame(() => {
+                    putMenuAtBottomRight();
+                    hasPosition = true;
+                });
+            }
+        });
+
+        // Drag from anywhere on the menu; a short press still clicks its buttons.
+        menu.addEventListener("pointerdown", event => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+
+            const rect = menu.getBoundingClientRect();
+            drag = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                startLeft: rect.left,
+                startTop: rect.top,
+                threshold: event.pointerType === "touch" ? 10 : 5,
+                moved: false,
+            };
+        });
+
+        // Document listeners let an active drag continue outside the menu.
+        document.addEventListener("pointermove", event => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+
+            const dx = event.clientX - drag.startX;
+            const dy = event.clientY - drag.startY;
+
+            if (!drag.moved) {
+                if (Math.hypot(dx, dy) < drag.threshold) return;
+
+                drag.moved = true;
+                menu.setPointerCapture(event.pointerId);
+            }
+
+            event.preventDefault();
+            setMenuPosition(drag.startLeft + dx, drag.startTop + dy);
+        });
+
+        function finishDrag(event) {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+
+            const wasDragged = drag.moved;
+            drag = null;
+
+            if (wasDragged) snapToNearbyCorner();
+        }
+
+        document.addEventListener("pointerup", finishDrag);
+        document.addEventListener("pointercancel", finishDrag);
+
+        function keepMenuInContent() {
+            if (menu.classList.contains("hidden") || !hasPosition) return;
+
+            const rect = menu.getBoundingClientRect();
+            setMenuPosition(rect.left, rect.top);
+        }
+
+        window.addEventListener("resize", keepMenuInContent);
+        window.visualViewport?.addEventListener("resize", keepMenuInContent);
+    });
+</script>

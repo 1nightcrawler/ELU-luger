@@ -31,3 +31,42 @@ html {
     animation-duration: 1ms;
   }
 }
+
+/*Book text highlighter*/
+
+#book-content-wrapper {
+  position: relative; /* anchor for the absolute SVG */
+  isolation: isolate;
+  overflow: clip;
+}
+
+#book-content {
+  position: relative;
+  z-index: 0;
+}
+
+#highlighter-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* sizeLayer() sets the height to match the text */
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Only capture drawing input in Draw mode. */
+#book-content-wrapper.is-drawing #highlighter-layer {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#highlighter-layer #highlighter-hit-area {
+  pointer-events: none;
+}
+
+#book-content-wrapper.is-drawing #highlighter-hit-area {
+  pointer-events: all;
+}
