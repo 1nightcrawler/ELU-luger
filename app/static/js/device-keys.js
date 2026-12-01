@@ -38,3 +38,18 @@
     if (handled) event.preventDefault();                 // (2)
   });
 })();
+
+// Device mode: the kiosk opens the app with ?kiosk=1 once; remember it so
+// every later page knows it is running on the device (e.g. to hide the cursor).
+(function () {
+  try {
+    if (new URLSearchParams(location.search).has("kiosk")) {
+      localStorage.setItem("kiosk", "1");
+    }
+    if (localStorage.getItem("kiosk") === "1") {
+      document.documentElement.classList.add("kiosk");
+    }
+  } catch (e) {
+    // storage unavailable: just keep the cursor
+  }
+})();
