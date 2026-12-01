@@ -33,7 +33,7 @@ git clone https://github.com/1nightcrawler/ELU-luger.git
 cd ELU-luger
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt waitress
+pip install -r requirements.txt
 FLASK_CONFIG=production flask db upgrade
 FLASK_CONFIG=production flask seed
 npm ci
