@@ -52,3 +52,25 @@ behaviour.
 - Key combinations with Ctrl, Alt, Shift or Cmd are ignored.
 
 The mapping is in `app/static/js/device-keys.js`.
+
+## Encoder wiring
+
+The EC11 encoder has 5 legs:
+
+- Rotation side (3 legs): A → D7, middle C → GND, B → D8.
+  If clockwise sends ArrowDown, swap A and B.
+- Push switch side (2 legs): one → D6, the other → GND
+  (can be bridged to C to save a wire).
+
+## Uploading the firmware
+
+While the firmware runs, the board acts as a keyboard and has no serial
+port, so PlatformIO can't find it. To upload:
+
+1. Double-press the reset button; the LED starts pulsing (bootloader).
+2. Click Upload in PlatformIO.
+
+If PlatformIO picks the wrong port (e.g. Bluetooth), run
+`command ls /dev/cu.*` to find the board's `cu.usbmodem…` port and add
+`upload_port = /dev/cu.usbmodem…` to `platformio.ini` locally. Don't
+commit that line; the port name differs per board and computer.
