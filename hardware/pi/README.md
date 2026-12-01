@@ -58,6 +58,7 @@ If your username isn't `user`, change it in the service file first (3 places).
 ```bash
 sudo raspi-config nonint do_boot_behaviour B2     # console auto-login
 cat hardware/pi/kiosk-profile.sh >> ~/.profile
+python3 hardware/pi/blank-cursor.py                # invisible mouse cursor
 sudo reboot
 ```
 
