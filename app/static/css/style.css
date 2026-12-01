@@ -31,8 +31,3 @@ html {
     animation-duration: 1ms;
   }
 }
-
-/* On the device, touch is the pointer: no mouse cursor */
-.kiosk, .kiosk * {
-  cursor: none !important;
-}
