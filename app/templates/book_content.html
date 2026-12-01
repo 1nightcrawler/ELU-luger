@@ -15,7 +15,9 @@
     {{ macros.footer_navigation() }}
 {% endblock %}
 {% block scripts %}
-<script>
+<script type="module">
+    import { loadBookInk, saveBookInk } from {{ url_for('static', filename='js/highlighter-storage.js')|tojson }};
+
     const bookText = document.querySelector("#book-content");
     const wrapper = document.querySelector("#book-content-wrapper");
     const layer = document.querySelector("#highlighter-layer");
@@ -33,42 +35,9 @@
 
     const bookId = {{ book_id|tojson }};
     const contentUrl = {{ url_for("api.get_book_content", book_id=book_id)|tojson }};
-    const storageKey = `book-ink:${bookId}`;
     const svgNamespace = "http://www.w3.org/2000/svg";
-    const defaultCustomColor = "#ffdf20";
-    const defaultSelectedColor = "#f9a8d4";
+    const savedState = loadBookInk(localStorage, bookId)
 
-    function isHexColor(value) {
-        return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
-    }
-
-    function loadState() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
-            return {
-                strokes: Array.isArray(saved.strokes)
-                    ? saved.strokes.filter(stroke =>
-                        stroke && typeof stroke.d === "string" && isHexColor(stroke.color)
-                    )
-                    : [],
-                customColor: isHexColor(saved.customColor)
-                    ? saved.customColor
-                    : defaultCustomColor,
-                selectedColor: isHexColor(saved.selectedColor)
-                    ? saved.selectedColor
-                    : defaultSelectedColor,
-            };
-        } catch (error) {
-            console.warn("Could not load saved highlights", error);
-            return {
-                strokes: [],
-                customColor: defaultCustomColor,
-                selectedColor: defaultSelectedColor,
-            };
-        }
-    }
-
-    const savedState = loadState();
     let strokes = savedState.strokes;
     let customColor = savedState.customColor;
     let selectedColor = savedState.selectedColor;
@@ -80,15 +49,11 @@
     let activePointerId = null;
 
     function saveState() {
-        try {
-            localStorage.setItem(storageKey, JSON.stringify({
-                strokes,
-                customColor,
-                selectedColor,
-            }));
-        } catch (error) {
-            console.warn("Could not save highlights", error);
-        }
+        saveBookInk(localStorage, bookId, {
+            strokes,
+            customColor,
+            selectedColor
+        });
     }
 
     function updateEraseAllVisibility() {
