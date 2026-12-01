@@ -16,7 +16,8 @@ const requestedIcons = {
   "pen-line": "PenLine",
   "sliders-horizontal": "SlidersHorizontal",
   eraser: "Eraser",
-  circle: "Circle"
+  circle: "Circle",
+  trash: "Trash"
 };
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
