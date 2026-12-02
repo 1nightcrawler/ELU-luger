@@ -122,11 +122,27 @@
         const main = document.querySelector("main");
         const header = document.querySelector("#header");
         const footer = document.querySelector("footer");
+        const headerNav = toggle?.closest(".relative.flex");
+        const footerNav = footer?.querySelector("nav");
 
-        if (!toggle || !menu || !main || !header || !footer) return;
+        if (!toggle || !menu || !main || !header || !footer || !headerNav) return;
 
-        const inset = 12;
         const snapDistance = 30;
+
+        function getPaddingInset(element) {
+            if (!element) return 0;
+            const styles = getComputedStyle(element);
+            return Math.max(
+                parseFloat(styles.paddingTop) || 0,
+                parseFloat(styles.paddingRight) || 0,
+                parseFloat(styles.paddingBottom) || 0,
+                parseFloat(styles.paddingLeft) || 0
+            );
+        }
+
+        function getInset() {
+            return Math.max(15, getPaddingInset(headerNav), getPaddingInset(footerNav));
+        }
         let hasPosition = false;
         let drag = null;
 
@@ -134,6 +150,7 @@
             const mainRect = main.getBoundingClientRect();
             const headerRect = header.getBoundingClientRect();
             const footerRect = footer.getBoundingClientRect();
+            const inset = getInset();
 
             return {
                 left: mainRect.left + inset,
@@ -255,7 +272,10 @@
             requestAnimationFrame(keepMenuInContent);
         });
 
-        new ResizeObserver(keepMenuInContent).observe(menu);
+        const boundsObserver = new ResizeObserver(keepMenuInContent);
+        [menu, main, header, headerNav, footer, footerNav]
+            .filter(Boolean)
+            .forEach(element => boundsObserver.observe(element));
         window.addEventListener("resize", keepMenuInContent);
         window.visualViewport?.addEventListener("resize", keepMenuInContent);
     });
