@@ -1,0 +1,262 @@
+<button
+    id="toggle-highlighter"
+    type="button"
+    aria-label="Toggle highlighter menu"
+    aria-expanded="false"
+    aria-controls="highlighter-menu"
+>
+    <img
+        src="{{ url_for('static', filename='icons/pen-line.svg') }}"
+        aria-hidden="true"
+        alt=""
+        class="size-6"
+    >
+</button>
+<div
+    id="highlighter-menu"
+    class="fixed z-40 flex w-max flex-wrap justify-center items-center gap-2 p-3 border border-black rounded-2xl bg-white cursor-move touch-none select-none hidden"
+    role="group"
+    aria-label="Highlighter tools"
+>
+    <button
+        type="button"
+        id="highlighter-erase-all"
+        aria-label="Erase all highlights for this book"
+        title="Erase all highlights for this book"
+        class="hidden size-8 flex items-center justify-center"
+    >
+        <img
+            src="{{ url_for('static', filename='icons/trash.svg') }}"
+            aria-hidden="true"
+            alt=""
+            class="size-8"
+        >
+    </button>
+    <button
+        type="button"
+        id="highlighter-eraser-tool"
+        aria-label="Erase highlights under the pointer"
+        title="Erase highlights under the pointer"
+        aria-pressed="false"
+        class="hidden size-8 flex items-center justify-center aria-pressed:ring-2 aria-pressed:ring-slate-700"
+    >
+        <img
+            src="{{ url_for('static', filename='icons/eraser.svg') }}"
+            aria-hidden="true"
+            alt=""
+            class="size-8"
+        >
+    </button>
+    <button
+        type="button"
+        id="highlighter-yellow"
+        data-highlighter-color="#fde047"
+        aria-label="Select yellow highlighter"
+        aria-pressed="false"
+        class="size-8 rounded-full bg-yellow-300 aria-pressed:ring-2 aria-pressed:ring-slate-700"
+    ></button>
+    <button
+        type="button"
+        id="highlighter-pink"
+        data-highlighter-color="#f9a8d4"
+        aria-label="Select pink highlighter"
+        aria-pressed="false"
+        class="size-8 rounded-full bg-pink-300 aria-pressed:ring-2 aria-pressed:ring-slate-700"
+    ></button>
+    <button
+        type="button"
+        id="highlighter-blue"
+        data-highlighter-color="#93c5fd"
+        aria-label="Select blue highlighter"
+        aria-pressed="false"
+        class="size-8 rounded-full bg-blue-300 aria-pressed:ring-2 aria-pressed:ring-slate-700"
+    ></button>
+    <div id="highlighter-custom-wrap" class="relative flex items-center">
+        <button
+            type="button"
+            id="highlighter-custom"
+            aria-label="Open custom highlighter colors"
+            aria-expanded="false"
+            aria-controls="highlighter-color-picker"
+            class="size-8 rounded-full bg-fuchsia-400 highlighter-custom-trigger"
+        >
+            <span
+                aria-hidden="true"
+                class="block size-full rounded-full"
+                style="background: conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red);"
+            ></span>
+        </button>
+        <div
+            id="highlighter-color-picker"
+            class="z-50 hidden highlighter-color-picker"
+            role="group"
+            aria-label="Colors used in this book and custom color"
+        >
+            <div class="highlighter-picker-heading">
+                <h2 class="highlighter-picker-title">Erivärvid</p>
+            </div>
+            <div id="highlighter-used-colors" class="highlighter-used-colors"></div>
+            <p id="highlighter-no-used-colors" class="highlighter-empty-state">
+                Sinu salvestatud värvid ilmuvad siia.
+            </p>
+            <label class="highlighter-picker-custom">
+                <span class="highlighter-picker-custom-copy">
+                    <span class="highlighter-picker-custom-title">Vali uus värv</span>
+                </span>
+                <input
+                    id="highlighter-custom-input"
+                    type="color"
+                    value="#e879f9"
+                    aria-label="Choose a new highlighter color"
+                    class="highlighter-picker-input"
+                >
+            </label>
+        </div>
+    </div>
+</div>
+<script>
+    // This template is included in the header before <main> and <footer> exist.
+    document.addEventListener("DOMContentLoaded", () => {
+        const toggle = document.querySelector("#toggle-highlighter");
+        const menu = document.querySelector("#highlighter-menu");
+        const main = document.querySelector("main");
+        const header = document.querySelector("#header");
+        const footer = document.querySelector("footer");
+
+        if (!toggle || !menu || !main || !header || !footer) return;
+
+        const inset = 12;
+        const snapDistance = 30;
+        let hasPosition = false;
+        let drag = null;
+
+        function getContentBounds() {
+            const mainRect = main.getBoundingClientRect();
+            const headerRect = header.getBoundingClientRect();
+            const footerRect = footer.getBoundingClientRect();
+
+            return {
+                left: mainRect.left + inset,
+                right: mainRect.right - inset,
+                top: Math.max(mainRect.top, headerRect.bottom) + inset,
+                bottom: Math.min(mainRect.bottom, footerRect.top) - inset,
+            };
+        }
+
+        function setMenuPosition(left, top) {
+            const bounds = getContentBounds();
+            menu.style.maxWidth = `${Math.max(0, bounds.right - bounds.left)}px`;
+
+            const menuRect = menu.getBoundingClientRect();
+            const maxLeft = Math.max(bounds.left, bounds.right - menuRect.width);
+            const maxTop = Math.max(bounds.top, bounds.bottom - menuRect.height);
+
+            menu.style.left = `${Math.min(Math.max(left, bounds.left), maxLeft)}px`;
+            menu.style.top = `${Math.min(Math.max(top, bounds.top), maxTop)}px`;
+        }
+
+        function putMenuAtBottomRight() {
+            const bounds = getContentBounds();
+            menu.style.maxWidth = `${Math.max(0, bounds.right - bounds.left)}px`;
+            const rect = menu.getBoundingClientRect();
+            setMenuPosition(bounds.right - rect.width, bounds.bottom - rect.height);
+        }
+
+        function snapToNearbyCorner() {
+            const bounds = getContentBounds();
+            const rect = menu.getBoundingClientRect();
+            const left = bounds.left;
+            const right = Math.max(left, bounds.right - rect.width);
+            const top = bounds.top;
+            const bottom = Math.max(top, bounds.bottom - rect.height);
+            const corners = [
+                { left, top },
+                { left: right, top },
+                { left, top: bottom },
+                { left: right, top: bottom },
+            ];
+
+            let nearest = null;
+            let nearestDistance = Infinity;
+            for (const corner of corners) {
+                const distance = Math.hypot(rect.left - corner.left, rect.top - corner.top);
+                if (distance < nearestDistance) {
+                    nearest = corner;
+                    nearestDistance = distance;
+                }
+            }
+
+            if (nearestDistance <= snapDistance) {
+                setMenuPosition(nearest.left, nearest.top);
+            }
+        }
+
+        toggle.addEventListener("click", () => {
+            const opening = menu.classList.contains("hidden");
+            menu.classList.toggle("hidden");
+            toggle.setAttribute("aria-expanded", String(opening));
+
+            if (opening && !hasPosition) {
+                requestAnimationFrame(() => {
+                    putMenuAtBottomRight();
+                    hasPosition = true;
+                });
+            }
+        });
+
+        menu.addEventListener("pointerdown", event => {
+            if (event.target.closest("#highlighter-color-picker")) return;
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+
+            const rect = menu.getBoundingClientRect();
+            drag = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                startLeft: rect.left,
+                startTop: rect.top,
+                threshold: event.pointerType === "touch" ? 10 : 5,
+                moved: false,
+            };
+        });
+
+        document.addEventListener("pointermove", event => {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+
+            const dx = event.clientX - drag.startX;
+            const dy = event.clientY - drag.startY;
+            if (!drag.moved) {
+                if (Math.hypot(dx, dy) < drag.threshold) return;
+                drag.moved = true;
+                menu.setPointerCapture(event.pointerId);
+            }
+
+            event.preventDefault();
+            setMenuPosition(drag.startLeft + dx, drag.startTop + dy);
+        });
+
+        function finishDrag(event) {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            const wasDragged = drag.moved;
+            drag = null;
+            if (wasDragged) snapToNearbyCorner();
+        }
+
+        document.addEventListener("pointerup", finishDrag);
+        document.addEventListener("pointercancel", finishDrag);
+
+        function keepMenuInContent() {
+            if (menu.classList.contains("hidden") || !hasPosition) return;
+            const rect = menu.getBoundingClientRect();
+            setMenuPosition(rect.left, rect.top);
+        }
+
+        menu.addEventListener("highlighter-tools-changed", () => {
+            requestAnimationFrame(keepMenuInContent);
+        });
+
+        new ResizeObserver(keepMenuInContent).observe(menu);
+        window.addEventListener("resize", keepMenuInContent);
+        window.visualViewport?.addEventListener("resize", keepMenuInContent);
+    });
+</script>

@@ -9,8 +9,8 @@
     <script src="{{ url_for('static', filename='js/device-keys.js') }}" defer></script>
 </head>
 <body class="flex flex-col min-h-dvh">
-    <header>
-        <div id="header" class="fixed top-0 left-0 right-0 overflow-hidden m-2">
+    <header class="z-30">
+        <div id="header" class="fixed top-0 left-0 right-0 m-2">
             {% block header %} {% endblock %}
         </div>
     </header>
@@ -19,7 +19,7 @@
             {% block content %} {% endblock %}
         </div>
     </main>
-    <footer class="sticky bottom-0 left-0 right-0 overflow-hidden">
+    <footer class="sticky bottom-0 left-0 right-0 overflow-hidden z-30">
         <div id="navigation">
             {% block footer %} {% endblock %}
         </div>

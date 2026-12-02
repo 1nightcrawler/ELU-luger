@@ -5,37 +5,348 @@
 {% endblock %}
 {% block content %}
 <div id="book-content-wrapper">
-    <div id="book-content">
-        
-    </div>
+    <div id="book-content" class="whitespace-pre-wrap" aria-busy="true"></div>
+    <svg id="highlighter-layer" aria-hidden="true">
+        <rect id="highlighter-hit-area" x="0" y="0" fill="transparent" pointer-events="none"></rect>
+    </svg>
 </div>
 {% endblock %}
 {% block footer %}
-    {{ macros.footer_navigation()  }}
+    {{ macros.footer_navigation() }}
 {% endblock %}
 {% block scripts %}
-<script>
+<script type="module">
+    import { loadBookInk, saveBookInk } from {{ url_for('static', filename='js/highlighter-storage.js')|tojson }};
+
     const bookText = document.querySelector("#book-content");
-    const status = document.querySelector("#status");
-    const errorMessage = document.querySelector("#error-message");
+    const wrapper = document.querySelector("#book-content-wrapper");
+    const layer = document.querySelector("#highlighter-layer");
+    const hitArea = document.querySelector("#highlighter-hit-area");
+    const menu = document.querySelector("#highlighter-menu");
+    const toggle = document.querySelector("#toggle-highlighter");
+    const eraserToolButton = document.querySelector("#highlighter-eraser-tool");
+    const eraseAllButton = document.querySelector("#highlighter-erase-all");
+    const colorButtons = [...document.querySelectorAll("[data-highlighter-color]")];
+    const customButton = document.querySelector("#highlighter-custom");
+    const customPicker = document.querySelector("#highlighter-color-picker");
+    const customInput = document.querySelector("#highlighter-custom-input");
+    const usedColorsContainer = document.querySelector("#highlighter-used-colors");
+    const noUsedColorsMessage = document.querySelector("#highlighter-no-used-colors");
+
+    const bookId = {{ book_id|tojson }};
     const contentUrl = {{ url_for("api.get_book_content", book_id=book_id)|tojson }};
+    const svgNamespace = "http://www.w3.org/2000/svg";
+    const savedState = loadBookInk(localStorage, bookId)
+
+    let strokes = savedState.strokes;
+    let customColor = savedState.customColor;
+    let selectedColor = savedState.selectedColor;
+    let customColorWhenPickerOpened = customColor;
+    let isErasing = false;
+    let activePointerMode = null;
+    let activeStroke = null;
+    let activePath = null;
+    let activePointerId = null;
+
+    function saveState() {
+        saveBookInk(localStorage, bookId, {
+            strokes,
+            customColor,
+            selectedColor
+        });
+    }
+
+    function updateEraseAllVisibility() {
+        const hasStrokes = strokes.length > 0;
+        eraseAllButton.classList.toggle("hidden", !hasStrokes);
+        eraserToolButton.classList.toggle("hidden", !hasStrokes);
+        menu.dispatchEvent(new Event("highlighter-tools-changed"));
+    }
+
+    function closeCustomPicker() {
+        customPicker.classList.add("hidden");
+        customButton.setAttribute("aria-expanded", "false");
+    }
+
+    function updateUsedColors() {
+        usedColorsContainer.replaceChildren();
+        const usedColors = [...new Set(strokes.map(stroke => stroke.color.toLowerCase()))];
+
+        noUsedColorsMessage.classList.toggle("hidden", usedColors.length > 0);
+
+        usedColors.forEach(color => {
+            const swatch = document.createElement("button");
+            swatch.type = "button";
+            swatch.className = "highlighter-used-color";
+            swatch.setAttribute("aria-label", `Use previously used color ${color}`);
+            swatch.setAttribute("aria-pressed", String(color === selectedColor.toLowerCase()));
+            swatch.title = color;
+            swatch.style.backgroundColor = color;
+
+            swatch.addEventListener("click", () => selectColor(color));
+            usedColorsContainer.appendChild(swatch);
+        });
+    }
+
+    updateEraseAllVisibility();
+    updateUsedColors();
+
+    function sizeLayer() {
+        const width = Math.max(wrapper.clientWidth, 1);
+        const height = Math.max(bookText.scrollHeight, 1);
+
+        layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        layer.setAttribute("width", width);
+        layer.setAttribute("height", height);
+        layer.style.height = `${height}px`;
+        hitArea.setAttribute("width", width);
+        hitArea.setAttribute("height", height);
+    }
+
+    function createStrokePath(stroke) {
+        const path = document.createElementNS(svgNamespace, "path");
+        path.dataset.highlightStroke = "true";
+        path._highlightStroke = stroke;
+        path.setAttribute("d", stroke.d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", stroke.color);
+        path.setAttribute("stroke-opacity", String(stroke.opacity ?? 0.4));
+        path.setAttribute("stroke-width", String(stroke.width ?? 18));
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("stroke-linejoin", "round");
+        path.setAttribute("pointer-events", "none");
+        layer.appendChild(path);
+        return path;
+    }
+
+    function updateColorSelection() {
+        colorButtons.forEach(button => {
+            button.setAttribute(
+                "aria-pressed",
+                String(!isErasing && button.dataset.highlighterColor.toLowerCase() === selectedColor.toLowerCase())
+            );
+        });
+        customButton.setAttribute(
+            "aria-pressed",
+            String(!isErasing && customColor.toLowerCase() === selectedColor.toLowerCase())
+        );
+        eraserToolButton.setAttribute("aria-pressed", String(isErasing));
+        customInput.value = customColor;
+    }
+
+    function selectColor(color) {
+        isErasing = false;
+        selectedColor = color;
+        updateColorSelection();
+        updateUsedColors();
+        saveState();
+        closeCustomPicker();
+
+        wrapper.classList.add("is-drawing");
+    }
+
+    // Opening the palette pauses drawing so the reader can scroll without marking text.
+    toggle.addEventListener("click", () => {
+        wrapper.classList.remove("is-drawing");
+    });
+
+    updateColorSelection();
+
+    colorButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            selectColor(button.dataset.highlighterColor);
+        });
+    });
+
+    eraserToolButton.addEventListener("click", () => {
+        isErasing = true;
+        updateColorSelection();
+        closeCustomPicker();
+        wrapper.classList.add("is-drawing");
+    });
+
+    customButton.addEventListener("click", () => {
+        const opening = customPicker.classList.contains("hidden");
+        if (opening) {
+            customColorWhenPickerOpened = customColor;
+            updateUsedColors();
+            customPicker.classList.remove("hidden");
+            customButton.setAttribute("aria-expanded", "true");
+            return;
+        }
+
+        closeCustomPicker();
+        if (customColor.toLowerCase() !== customColorWhenPickerOpened.toLowerCase()) {
+            selectColor(customColor);
+        }
+    });
+
+    document.addEventListener("pointerdown", event => {
+        if (customPicker.classList.contains("hidden")) return;
+        if (customPicker.contains(event.target) || customButton.contains(event.target)) return;
+
+        const colorWasChanged =
+            customColor.toLowerCase() !== customColorWhenPickerOpened.toLowerCase();
+        closeCustomPicker();
+        if (colorWasChanged) selectColor(customColor);
+    });
+
+    customInput.addEventListener("input", () => {
+        customColor = customInput.value.toLowerCase();
+        selectedColor = customColor;
+        updateColorSelection();
+        updateUsedColors();
+        saveState();
+    });
+
+    customInput.addEventListener("change", () => {
+        customColor = customInput.value.toLowerCase();
+        selectColor(customColor);
+    });
+
+    eraseAllButton.addEventListener("click", () => {
+        if (!window.confirm("Erase all highlights for this book? This cannot be undone.")) return;
+
+        strokes = [];
+        isErasing = false;
+        activePointerMode = null;
+        activeStroke = null;
+        activePath = null;
+        activePointerId = null;
+        layer.querySelectorAll("[data-highlight-stroke]").forEach(path => path.remove());
+        updateEraseAllVisibility();
+        updateUsedColors();
+        updateColorSelection();
+        wrapper.classList.remove("is-drawing");
+        menu.classList.add("hidden");
+        toggle.setAttribute("aria-expanded", "false");
+        saveState();
+    });
+
+    function pointFromEvent(event) {
+        const point = layer.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+
+        const matrix = layer.getScreenCTM();
+        const localPoint = point.matrixTransform(matrix.inverse());
+        return { x: localPoint.x, y: localPoint.y };
+    }
+
+    function eraseAtEvent(event) {
+        const point = layer.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+
+        const matrix = layer.getScreenCTM();
+        if (!matrix) return;
+        const localPoint = point.matrixTransform(matrix.inverse());
+        const eraserRadius = 12;
+        let changed = false;
+
+        for (const path of [...layer.querySelectorAll("[data-highlight-stroke]")]) {
+            if (typeof path.isPointInStroke !== "function") continue;
+
+            const originalWidth = Number(path.getAttribute("stroke-width")) || 18;
+            path.setAttribute("stroke-width", String(originalWidth + eraserRadius * 2));
+            const hit = path.isPointInStroke(localPoint);
+            path.setAttribute("stroke-width", String(originalWidth));
+
+            if (!hit) continue;
+
+            const strokeData = path._highlightStroke;
+            if (strokeData) strokes = strokes.filter(stroke => stroke !== strokeData);
+            path.remove();
+            changed = true;
+        }
+
+        if (changed) {
+            saveState();
+            updateEraseAllVisibility();
+            updateUsedColors();
+        }
+    }
+
+    layer.addEventListener("pointerdown", event => {
+        if (!customPicker.classList.contains("hidden")) return;
+        if (!wrapper.classList.contains("is-drawing") || activePointerId !== null) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        event.preventDefault();
+        layer.setPointerCapture(event.pointerId);
+        activePointerId = event.pointerId;
+
+        if (isErasing) {
+            activePointerMode = "erase";
+            eraseAtEvent(event);
+            return;
+        }
+
+        activePointerMode = "draw";
+        const point = pointFromEvent(event);
+        activeStroke = {
+            d: `M ${point.x} ${point.y} l 0.1 0`,
+            color: selectedColor,
+            opacity: 0.4,
+            width: 18,
+        };
+        activePath = createStrokePath(activeStroke);
+    });
+
+    layer.addEventListener("pointermove", event => {
+        if (event.pointerId !== activePointerId) return;
+
+        if (activePointerMode === "erase") {
+            eraseAtEvent(event);
+            return;
+        }
+
+        if (!activeStroke) return;
+        const point = pointFromEvent(event);
+        activeStroke.d += ` L ${point.x} ${point.y}`;
+        activePath.setAttribute("d", activeStroke.d);
+    });
+
+    function finishPointer(event) {
+        if (event.pointerId !== activePointerId) return;
+
+        if (activePointerMode === "draw" && activeStroke) {
+            strokes.push(activeStroke);
+            saveState();
+            updateEraseAllVisibility();
+            updateUsedColors();
+        }
+
+        activeStroke = null;
+        activePath = null;
+        activePointerId = null;
+        activePointerMode = null;
+    }
+
+    layer.addEventListener("pointerup", finishPointer);
+    layer.addEventListener("pointercancel", finishPointer);
+
+    new ResizeObserver(sizeLayer).observe(bookText);
+    window.addEventListener("resize", sizeLayer);
 
     fetch(contentUrl)
         .then(response => {
             if (!response.ok) {
-            throw new Error(`Request failed: ${response.status}`);
+                throw new Error(`Request failed: ${response.status}`);
             }
             return response.json();
         })
         .then(data => {
             bookText.textContent = data.content;
             bookText.setAttribute("aria-busy", "false");
-            status.hidden = true;
+            sizeLayer();
+            strokes.forEach(createStrokePath);
         })
         .catch(error => {
-            console.error(error);
-            status.hidden = true;
-            errorMessage.hidden = false;
+            console.error("Could not load book content", error);
+            bookText.textContent = "Could not load book content.";
+            bookText.setAttribute("aria-busy", "false");
+            sizeLayer();
         });
 </script>
 {% endblock %}
