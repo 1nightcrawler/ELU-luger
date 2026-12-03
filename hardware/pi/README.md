@@ -28,7 +28,7 @@ sudo reboot
 ## 3. Install the app
 
 ```bash
-sudo apt install -y git python3-venv nodejs npm cage chromium
+sudo apt install -y git python3-venv nodejs npm cage chromium wlr-randr
 git clone https://github.com/1nightcrawler/ELU-luger.git
 cd ELU-luger
 python3 -m venv venv
@@ -59,6 +59,7 @@ If your username isn't `user`, change it in the service file first (3 places).
 sudo raspi-config nonint do_boot_behaviour B2     # console auto-login
 cat hardware/pi/kiosk-profile.sh >> ~/.profile
 sudo cp hardware/pi/90-ignore-hdmi-cec-input.rules /etc/udev/rules.d/   # no mouse cursor
+sudo cp hardware/pi/91-touchscreen-rotate-180.rules /etc/udev/rules.d/  # touch matches the rotated screen
 sudo reboot
 ```
 
@@ -79,6 +80,44 @@ Check the input devices with:
 sudo apt install -y libinput-tools
 sudo libinput list-devices | grep -E "^(Device|Capabilities)"
 ```
+
+## Screen rotation
+
+The screen is mounted upside down, so the kiosk rotates the picture 180°
+(`wlr-randr --transform 180` in `kiosk-profile.sh`) and the udev rule
+`91-touchscreen-rotate-180.rules` rotates the touch input to match. Both are
+needed: rotating only the picture makes taps land in the opposite corner.
+There is no automatic rotation (the device has no accelerometer).
+
+For a different orientation, change `--transform` (`normal`, `90`, `180`,
+`270`) and the touch matrix in the rule:
+
+| Rotation | `LIBINPUT_CALIBRATION_MATRIX` |
+| -------- | ----------------------------- |
+| 0°       | `1 0 0 0 1 0`                 |
+| 90°      | `0 -1 1 1 0 0`                |
+| 180°     | `-1 0 1 0 -1 1`               |
+| 270°     | `0 1 0 -1 0 1`                |
+
+For 90° and 270°, if taps land in the wrong place, swap the two matrices
+(the direction of a 90° turn differs between the tools).
+
+After changing the rule: `sudo udevadm control --reload`,
+`sudo udevadm trigger --action=change --subsystem-match=input`, then
+`pkill cage`.
+
+## Emergency access without SSH
+
+If the Pi can't be reached over the network, put the SD card in a computer,
+create an empty file named `nokiosk` on the `bootfs` partition, and boot the
+Pi: it skips the kiosk and leaves a normal prompt on the screen. Delete the
+file again to bring the kiosk back.
+
+Without a card reader: press Ctrl+C repeatedly on the Pi's keyboard while it
+boots, until a prompt appears instead of the kiosk.
+
+Always shut down with `sudo poweroff` or Fn+F10 on the Pi 400 keyboard;
+pulling the power can corrupt the SD card.
 
 ## Updating the device
 
