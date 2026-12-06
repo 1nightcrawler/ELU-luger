@@ -1,0 +1,6 @@
+# The screen is mounted upside down, so the picture is rotated 180 degrees
+# (wlr-randr in kiosk-profile.sh). The touchscreen reports positions for the
+# unrotated screen, so its input is rotated the same way here.
+#
+# Install: sudo cp hardware/pi/91-touchscreen-rotate-180.rules /etc/udev/rules.d/
+ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="wch.cn USB2IIC_CTP_CONTROL", ENV{LIBINPUT_CALIBRATION_MATRIX}="-1 0 1 0 -1 1"
