@@ -303,6 +303,11 @@ class TestAttempt(db.Model):
             "(user_id IS NULL AND student_id IS NOT NULL)",
             name="ck_attempt_exactly_one_learner",
         ),
+        db.UniqueConstraint(
+            "book_test_set_attempt_id",
+            "test_id",
+            name="uq_test_attempt_set_run_test",
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
-from ..models import BookProgressStatus
+from ..models import BookProgressStatus, BookProgress
 from .assessments import evaluate_test_set_attempt
+from .recommendations import create_hidden_children
 
 def _utcnow():
     return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -13,6 +14,53 @@ def reveal_saved_children(parent_progress):
         if child.status == BookProgressStatus.HIDDEN:
             child.status = BookProgressStatus.AVAILABLE
             child.revealed_at = now
+
+#Starter book selection
+def select_starter(user, selected_progress):
+    if selected_progress.user_id != user.id:
+        raise ValueError("This starter choice belongs to another user.")
+
+    if selected_progress.parent_progress_id is not None:
+        raise ValueError("A starter choice must be a root node.")
+
+    # Make a repeated selection request harmless.
+    if selected_progress.status == BookProgressStatus.IN_PROGRESS:
+        return selected_progress
+
+    if selected_progress.status != BookProgressStatus.STARTER_CHOICE:
+        raise ValueError("This row is not an available starter choice.")
+
+    choices = BookProgress.query.filter_by(
+        user_id=user.id,
+        parent_progress_id=None,
+        status=BookProgressStatus.STARTER_CHOICE,
+    ).all()
+
+    if not any(choice.id == selected_progress.id for choice in choices):
+        raise ValueError("That row is not one of this user's current starter choices.")
+
+    for choice in choices:
+        choice.status = (
+            BookProgressStatus.IN_PROGRESS
+            if choice.id == selected_progress.id
+            else BookProgressStatus.DISMISSED
+        )
+
+    return selected_progress
+
+def start_student_book(progress):
+    if progress.student_id is None:
+        raise ValueError("This progress row does not belong to a student.")
+
+    if progress.status == BookProgressStatus.IN_PROGRESS:
+        return progress
+
+    if progress.status != BookProgressStatus.AVAILABLE:
+        raise ValueError("Only an available student book can be started.")
+
+    progress.status = BookProgressStatus.IN_PROGRESS
+    return progress
+
 
 # Sets user book progress to complete and reveals books from parent node
 def finish_regular_user_book(progress):
@@ -28,6 +76,7 @@ def finish_regular_user_book(progress):
 
     progress.status = BookProgressStatus.COMPLETED
     progress.completed_at = _utcnow()
+    create_hidden_children(progress)
     reveal_saved_children(progress)
 
 def finish_student_book(progress):
@@ -62,12 +111,8 @@ def finalize_student_test_set(set_attempt, assignment, progress):
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         progress.status = BookProgressStatus.COMPLETED
         progress.completed_at = now
-
-        # Reveal children that were previously saved as hidden.
-        for child in progress.children:
-            if child.status == BookProgressStatus.HIDDEN:
-                child.status = BookProgressStatus.AVAILABLE
-                child.revealed_at = now
+        create_hidden_children(progress)
+        reveal_saved_children(progress)
     else:
         progress.status = BookProgressStatus.RETAKE_REQUIRED
 
