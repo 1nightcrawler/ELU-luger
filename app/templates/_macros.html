@@ -1,6 +1,6 @@
 {% macro footer_navigation(role="USER", type="default") %}
     {% if role not in ("TEACHER", "ADMIN") and type == "default" %}
-        <nav id="footer-navbar" class="flex gap-3 justify-around bg-white p-4">
+        <nav id="footer-navbar" class="flex gap-3 justify-around bg-white p-3 shadow">
             <a
                 href="{{ url_for('main.index') }}" 
                 id="footer-navbar-books"
@@ -8,7 +8,7 @@
                 <img 
                     src="{{ url_for('static', filename='icons/book.svg') }}" 
                     aria-hidden="true" 
-                    class="size-7"
+                    class="size-6"
                 >
             </a>
             <a
@@ -18,7 +18,7 @@
                 <img 
                     src="{{ url_for('static', filename='icons/chart-column.svg') }}" 
                     aria-hidden="true" 
-                    class="size-7"
+                    class="size-6"
                 >
             </a>
             {% if role == "USER" %}
@@ -29,7 +29,7 @@
                     <img
                         src="{{ url_for('static', filename='icons/trophy.svg') }}"
                         aria-hidden="true" 
-                        class="size-7"
+                        class="size-6"
                     >
                 </a>
             {% endif %}
@@ -40,7 +40,7 @@
                 <img
                     src="{{ url_for('static', filename='icons/settings.svg') }}"
                     aria-hidden="true" 
-                    class="size-7"
+                    class="size-6"
                 >
             </a>
         </nav>
@@ -48,7 +48,7 @@
 {% endmacro %}
 
 {% macro header_navigation(role="USER", type="default", book_id=None) %}
-    <div class="flex w-full items-center gap-4 p-2 px-4 bg-white border-2 border-transparent rounded-2xl">
+    <div class="relative flex w-full items-center gap-4 p-1 px-4 bg-white border-2 border-transparent drop-shadow-lg rounded-2xl">
         {% if type == "default" %}
         <div>
             <img 
@@ -84,37 +84,33 @@
         </button>             
         {% endif %}
         {% if type == "book" %}
-        <div class="flex w-full gap-5 items-center justify-center">
-            <a href="{{ url_for('main.book_info', book_id=book_id) }}">
-                <i data-lucide="arrow-left" class="size-7" aria-hidden="true"></i>
-            </a>
-            <div class="flex flex-col">
-                <span>Kevade</span>
-                <span>Oskar Luts</span>
-            </div>
-            <div class="grow"></div>
-            <div class="flex flex-row gap-3">
-                <button>
-                    <img
-                        src="{{ url_for('static', filename='icons/search.svg') }}" 
-                        aria-hidden="true" 
-                        class="size-6"
-                    >
-                </button>
-                <button>
-                    <img
-                        src="{{ url_for('static', filename='icons/pen-line.svg') }}"
-                        aria-hidden="true" 
-                        class="size-6"
-                    >
-                </button>
-                <button>
-                    <img
-                        src="{{ url_for('static', filename='icons/sliders-horizontal.svg') }}"
-                        aria-hidden="true" 
-                        class="size-6"
-                    >
-                </button>
+        <div class="w-full">
+            <div class="flex w-full gap-5 items-center justify-center">
+                <a href="{{ url_for('main.book_info', book_id=book_id) }}">
+                    <i data-lucide="arrow-left" class="size-7" aria-hidden="true"></i>
+                </a>
+                <div class="flex flex-col">
+                    <span>Kevade</span>
+                    <span>Oskar Luts</span>
+                </div>
+                <div class="grow"></div>
+                <div class="flex flex-row gap-3">
+                    <button>
+                        <img
+                            src="{{ url_for('static', filename='icons/search.svg') }}" 
+                            aria-hidden="true" 
+                            class="size-6"
+                        >
+                    </button>
+                    {% include 'tools/_highlighter.html' %}
+                    <button>
+                        <img
+                            src="{{ url_for('static', filename='icons/sliders-horizontal.svg') }}"
+                            aria-hidden="true" 
+                            class="size-6"
+                        >
+                    </button>
+                </div>                
             </div>
         </div>
         {% endif %}

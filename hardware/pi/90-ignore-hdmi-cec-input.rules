@@ -1,0 +1,7 @@
+# The Pi's HDMI ports register as HDMI-CEC input devices (vc4-hdmi-0/1) with
+# keyboard and pointer capabilities, for TV remote control. libinput then sees
+# a "mouse", so cage and Chromium show a cursor that touch never moves.
+# The device doesn't use HDMI-CEC input, so libinput ignores these devices.
+#
+# Install: sudo cp hardware/pi/90-ignore-hdmi-cec-input.rules /etc/udev/rules.d/
+ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="vc4-hdmi*", ENV{LIBINPUT_IGNORE_DEVICE}="1"
