@@ -164,6 +164,109 @@ def _eligible_user_books(user):
         ~Book.id.in_(used_ids)
     ).all()
 
+def _eligible_student_books(student):
+    if student.id is None or student.classroom_id is None:
+        raise ValueError("A persisted student with a classroom is required.")
+
+    used_ids = select(BookProgress.book_id).where(
+        BookProgress.student_id == student.id
+    )
+    assigned_ids = (
+        select(BookTestSet.book_id)
+        .join(
+            ClassroomBookAssignment,
+            ClassroomBookAssignment.test_set_id == BookTestSet.id,
+        )
+        .where(
+            ClassroomBookAssignment.classroom_id == student.classroom_id,
+            ClassroomBookAssignment.is_active.is_(True),
+            BookTestSet.is_published.is_(True),
+            BookTestSet.tests.any(),
+        )
+        .distinct()
+    )
+
+    return Book.query.filter(
+        Book.is_available.is_(True),
+        Book.id.in_(assigned_ids),
+        ~Book.id.in_(used_ids),
+    ).all()
+
+
+def create_student_starter_choices(student):
+    if student.id is None or student.classroom_id is None:
+        raise ValueError("A persisted student with a classroom is required.")
+
+    existing = BookProgress.query.filter_by(
+        student_id=student.id,
+        parent_progress_id=None,
+        status=BookProgressStatus.STARTER_CHOICE,
+    ).all()
+    if existing:
+        return existing
+
+    if BookProgress.query.filter_by(student_id=student.id).first():
+        raise ValueError("This student already has book progress.")
+
+    candidates = _eligible_student_books(student)
+    count = min(current_app.config["BOOK_MAP_STARTER_CHOICES"], len(candidates))
+    if count == 0:
+        return []
+
+    selected = _pick_diverse_books(
+        candidates,
+        count,
+        category_weights={},
+        exploration_rate=0.0,
+    )
+    choices_for_student = [
+        BookProgress(
+            student_id=student.id,
+            book_id=book.id,
+            status=BookProgressStatus.STARTER_CHOICE,
+            recommendation_score=0.0,
+            recommendation_reason="Assigned by your classroom",
+        )
+        for book in selected
+    ]
+    db.session.add_all(choices_for_student)
+    return choices_for_student
+
+
+def select_student_starter(student, selected_progress):
+    if student.id is None:
+        raise ValueError("A persisted student is required.")
+    if (
+        selected_progress.student_id != student.id
+        or selected_progress.parent_progress_id is not None
+    ):
+        raise ValueError("That row is not one of this student's root choices.")
+
+    # Repeating a successful selection is harmless.
+    if selected_progress.status == BookProgressStatus.AVAILABLE:
+        return selected_progress
+
+    if selected_progress.status != BookProgressStatus.STARTER_CHOICE:
+        raise ValueError("This student starter choice is not selectable.")
+
+    choices_for_student = BookProgress.query.filter_by(
+        student_id=student.id,
+        parent_progress_id=None,
+        status=BookProgressStatus.STARTER_CHOICE,
+    ).all()
+    if not any(choice.id == selected_progress.id for choice in choices_for_student):
+        raise ValueError("That row is not one of this student's current choices.")
+
+    for choice in choices_for_student:
+        choice.status = (
+            BookProgressStatus.AVAILABLE
+            if choice.id == selected_progress.id
+            else BookProgressStatus.DISMISSED
+        )
+
+    return selected_progress
+
+
 def create_starter_choices(user):
     existing = BookProgress.query.filter_by(
         user_id = user.id,

@@ -63,6 +63,19 @@ def start_student_book(progress):
 
 
 # Sets user book progress to complete and reveals books from parent node
+def start_regular_user_book(progress):
+    if progress.user_id is None:
+        raise ValueError("This progress row does not belong to a regular user.")
+
+    if progress.status == BookProgressStatus.IN_PROGRESS:
+        return progress
+    if progress.status != BookProgressStatus.AVAILABLE:
+        raise ValueError("Only an available user book can be started.")
+
+    progress.status = BookProgressStatus.IN_PROGRESS
+    return progress
+
+
 def finish_regular_user_book(progress):
     if progress.user_id is None:
         raise ValueError("This progress row does not belong to a regular user.")
