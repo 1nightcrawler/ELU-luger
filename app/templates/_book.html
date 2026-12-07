@@ -1,0 +1,29 @@
+<article 
+    id="demo-book-card" 
+    class="mx-auto w-30 items-center justify-center text-center text-slate-800" 
+    aria-label="{{ book.title }} by {{ book.author }}"
+>
+    <a
+        href="{{url_for('main.book_content', book_id=1)}}"
+        class=" flex flex-col items-center justify-center cursor-pointer"
+    >
+        <h2 class="m-0 text-sm font-bold leading-tight">Kevade</h2>
+        <p class="m-0 text-xs text-slate-600">Oskar Luts</p>
+
+        <div id="book-cover" class="relative my-1 h-24 w-16 overflow-hidden rounded shadow-md">
+            <img class="h-full w-full object-cover"
+                src="{{ url_for('static', filename='assets/placeholder_book_cover.jpg') }}"
+                alt="{{ book.title }} cover"
+            >
+        </div>
+        <progress 
+            class="w-full accent-blue-700" 
+            value="0"
+            max="{{ book.pages|default(431, true) }}" 
+            aria-label="0 pages read"
+        ></progress>
+        <div class="flex w-full justify-center gap-1 text-xs text-slate-600">
+            <strong>0/{{ book.pages|default(431, true) }} loetud</strong>
+        </div>
+    </a>
+</article>

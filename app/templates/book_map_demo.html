@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros %}
+{% block header %}
+    {{ macros.header_navigation(type="default", display_name=display_name) }}
+{% endblock %}
+{% block content %}
+<section class="mx-auto flex max-w-md flex-col gap-2" aria-labelledby="demo-map-title">
+    <h1 id="demo-map-title" class="text-center text-xl font-bold">Raamatud (DEMO)</h1>
+
+    <div id="demo-map-canvas" aria-label="A sample book map with branching recommendations">
+        <div class="main-book-node">
+            {% set book = books[0] %}
+            {% include "_book.html" %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block footer %}
+    {{ macros.footer_navigation(role="USER") }}
+{% endblock %}
+{% block scripts %}
+<script>
+    const openButton = document.querySelector("[data-demo-route]");
+    const pathStatus = document.querySelector("#path-status");
+</script>
+{% endblock %}

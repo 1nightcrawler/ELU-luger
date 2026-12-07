@@ -47,7 +47,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro header_navigation(role="USER", type="default", book_id=None) %}
+{% macro header_navigation(role="USER", type="default", book_id=None, display_name=None) %}
     <div class="relative flex w-full items-center gap-4 p-1 px-4 bg-white border-2 border-transparent drop-shadow-lg rounded-2xl">
         {% if type == "default" %}
         <div>
@@ -60,10 +60,14 @@
         </div>
         <div id="user-info" class="flex flex-col items-center align-middle">
             <div>
-                <span>Juku</span>
-                <span>Roll</span>
+                {% if display_name %}
+                    <span>{{ display_name }}</span>
+                {% else %}
+                    <span>Juku</span>
+                    <span>Roll</span>
+                {% endif %}
             </div>
-            <span>Grupp</span>
+            <span>{{ "Demo map" if display_name else "Grupp" }}</span>
         </div>
         <div class="grow"></div>
         <div id="points" class="flex items-center align-middle gap-1">

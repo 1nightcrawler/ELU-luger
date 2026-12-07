@@ -1,4 +1,4 @@
-from flask import render_template, Response, jsonify
+from flask import abort, render_template, Response, jsonify, request
 from . import main
 from ..models import Book, BookContent
 
@@ -6,6 +6,35 @@ from ..models import Book, BookContent
 @main.route("/")
 def index():
     return render_template('index.html')
+
+
+@main.route("/book-map/demo")
+def book_map_demo():
+    display_name = request.args.get("name", "").strip()[:60]
+    if not display_name:
+        abort(400)
+    books = [
+        {"title": book.title, "author": book.author}
+        for book in Book.query.filter(
+            Book.is_available.is_(True)
+        ).order_by(Book.title).limit(7).all()
+    ]
+    sample_books = [
+        {"title": "Kevade", "author": "Oskar Luts"},
+        {"title": "The Paper Kingdom", "author": "Demo author"},
+        {"title": "The Clockwork Forest", "author": "Demo author"},
+        {"title": "The Secret Lighthouse", "author": "Demo author"},
+        {"title": "The Moonlit Library", "author": "Demo author"},
+        {"title": "The River of Stars", "author": "Demo author"},
+        {"title": "The Hidden Garden", "author": "Demo author"},
+    ]
+    books.extend(sample_books[len(books):])
+    return render_template(
+        "book_map_demo.html",
+        display_name=display_name,
+        books=books,
+    )
+
 
 @main.route("/book/info/<int:book_id>")
 def book_info(book_id):
