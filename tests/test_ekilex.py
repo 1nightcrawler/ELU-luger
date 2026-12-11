@@ -6,10 +6,38 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
+from app import create_app
 from scripts.ekilex import lookup_word, main
 
 
 class EkilexLookupTestCase(unittest.TestCase):
+    @patch("app.api.ekilex.lookup_word")
+    def test_lookup_api_returns_three_definitions(self, mock_lookup_word):
+        mock_lookup_word.return_value = [
+            {
+                "lemma": "minema",
+                "definitions": ["seletus 1", "seletus 2", "seletus 3", "seletus 4"],
+            }
+        ]
+        client = create_app("testing").test_client()
+
+        with patch.dict(os.environ, {"EKILEX_API_KEY": "test-key"}):
+            response = client.get("/api/word-lookup", query_string={"word": "läks"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json(),
+            {
+                "results": [
+                    {
+                        "lemma": "minema",
+                        "definitions": ["seletus 1", "seletus 2", "seletus 3"],
+                    }
+                ]
+            },
+        )
+        mock_lookup_word.assert_called_once_with("läks", "test-key")
+
     @patch("scripts.ekilex.lookup_word")
     @patch("scripts.ekilex.load_dotenv")
     def test_top_option_limits_definitions_but_keeps_lemma(
@@ -41,7 +69,7 @@ class EkilexLookupTestCase(unittest.TestCase):
             ],
         )
 
-    @patch("scripts.ekilex.urllib.request.urlopen")
+    @patch("app.ekilex.urllib.request.urlopen")
     def test_lookup_returns_lemma_and_unique_definitions(self, mock_urlopen):
         responses = [
             [

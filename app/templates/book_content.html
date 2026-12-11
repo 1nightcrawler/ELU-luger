@@ -10,6 +10,7 @@
         <rect id="highlighter-hit-area" x="0" y="0" fill="transparent" pointer-events="none"></rect>
     </svg>
 </div>
+<div id="word-lookup-popup" class="word-lookup-popup hidden" role="dialog" aria-label="Sõnateave" aria-live="polite"></div>
 {% endblock %}
 {% block footer %}
     {{ macros.footer_navigation() }}
@@ -32,9 +33,11 @@
     const customInput = document.querySelector("#highlighter-custom-input");
     const usedColorsContainer = document.querySelector("#highlighter-used-colors");
     const noUsedColorsMessage = document.querySelector("#highlighter-no-used-colors");
+    const wordPopup = document.querySelector("#word-lookup-popup");
 
     const bookId = {{ book_id|tojson }};
     const contentUrl = {{ url_for("api.get_book_content", book_id=book_id)|tojson }};
+    const wordLookupUrl = {{ url_for("api.get_word_lookup")|tojson }};
     const svgNamespace = "http://www.w3.org/2000/svg";
     const savedState = loadBookInk(localStorage, bookId)
 
@@ -47,6 +50,172 @@
     let activeStroke = null;
     let activePath = null;
     let activePointerId = null;
+    let wordLookupTimer = null;
+    let wordLookupPointerId = null;
+    let lookupGeneration = 0;
+    let wordPressX = 0;
+    let wordPressY = 0;
+
+    function cancelWordLookupPress() {
+        if (wordLookupTimer !== null) clearTimeout(wordLookupTimer);
+        wordLookupTimer = null;
+        wordLookupPointerId = null;
+    }
+
+    function closeWordPopup() {
+        lookupGeneration += 1;
+        wordPopup.classList.add("hidden");
+        wordPopup.replaceChildren();
+    }
+
+    function wordAtPoint(x, y) {
+        let textNode;
+        let offset;
+
+        if (typeof document.caretPositionFromPoint === "function") {
+            const caret = document.caretPositionFromPoint(x, y);
+            textNode = caret?.offsetNode;
+            offset = caret?.offset;
+        } else {
+            const caret = document.caretRangeFromPoint?.(x, y);
+            textNode = caret?.startContainer;
+            offset = caret?.startOffset;
+        }
+
+        if (!textNode || textNode.nodeType !== Node.TEXT_NODE || !bookText.contains(textNode)) {
+            return "";
+        }
+
+        const text = textNode.textContent || "";
+        const isWordCharacter = character => /[\p{L}\p{M}\p{N}'’\-]/u.test(character);
+        let characterIndex = Math.min(offset, text.length);
+        if (!isWordCharacter(text[characterIndex] || "") && characterIndex > 0) {
+            if (isWordCharacter(text[characterIndex - 1])) characterIndex -= 1;
+        }
+        if (!isWordCharacter(text[characterIndex] || "")) return "";
+
+        let start = characterIndex;
+        let end = characterIndex + 1;
+        while (start > 0 && isWordCharacter(text[start - 1])) start -= 1;
+        while (end < text.length && isWordCharacter(text[end])) end += 1;
+        return text.slice(start, end).replace(/^['’\-]+|['’\-]+$/gu, "");
+    }
+
+    function positionWordPopup(x, y) {
+        wordPopup.classList.remove("hidden");
+        const bounds = wordPopup.getBoundingClientRect();
+        const margin = 10;
+        const left = Math.max(
+            margin + bounds.width / 2,
+            Math.min(x, window.innerWidth - margin - bounds.width / 2)
+        );
+        let top = y - 10;
+
+        if (top - bounds.height < margin) {
+            wordPopup.dataset.placement = "below";
+            top = Math.min(y + 10, window.innerHeight - bounds.height - margin);
+        } else {
+            wordPopup.dataset.placement = "above";
+        }
+
+        wordPopup.style.left = `${left}px`;
+        wordPopup.style.top = `${top}px`;
+    }
+
+    function renderWordResults(results, selectedWord) {
+        wordPopup.replaceChildren();
+        if (!results.length) {
+            const emptyMessage = document.createElement("p");
+            emptyMessage.textContent = `Sõna „${selectedWord}” kohta ei leitud infot.`;
+            wordPopup.appendChild(emptyMessage);
+            return;
+        }
+
+        results.forEach(result => {
+            const entry = document.createElement("section");
+            entry.className = "word-lookup-result";
+
+            const lemma = document.createElement("h2");
+            lemma.textContent = `Algvorm: ${result.lemma || selectedWord}`;
+            entry.appendChild(lemma);
+
+            const definitions = (result.definitions || []).slice(0, 3);
+            if (definitions.length) {
+                const list = document.createElement("ul");
+                definitions.forEach(definition => {
+                    const item = document.createElement("li");
+                    item.textContent = definition;
+                    list.appendChild(item);
+                });
+                entry.appendChild(list);
+            } else {
+                const emptyMessage = document.createElement("p");
+                emptyMessage.textContent = "Eestikeelset seletust ei leitud.";
+                entry.appendChild(emptyMessage);
+            }
+            wordPopup.appendChild(entry);
+        });
+    }
+
+    async function lookupWordAtPoint(word, x, y) {
+        const generation = ++lookupGeneration;
+        const loadingMessage = document.createElement("p");
+        loadingMessage.textContent = "Otsin sõna…";
+        wordPopup.replaceChildren(loadingMessage);
+        positionWordPopup(x, y);
+
+        try {
+            const url = new URL(wordLookupUrl, window.location.href);
+            url.searchParams.set("word", word);
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+            const data = await response.json();
+            if (generation !== lookupGeneration) return;
+            renderWordResults(data.results || [], word);
+            positionWordPopup(x, y);
+        } catch (error) {
+            if (generation !== lookupGeneration) return;
+            const errorMessage = document.createElement("p");
+            errorMessage.textContent = "Sõnateavet ei saanud laadida.";
+            wordPopup.replaceChildren(errorMessage);
+            positionWordPopup(x, y);
+            console.error("Could not look up word", error);
+        }
+    }
+
+    document.addEventListener("pointerdown", event => {
+        if (wordPopup.contains(event.target)) return;
+        cancelWordLookupPress();
+        closeWordPopup();
+    }, true);
+
+    document.addEventListener("pointerup", cancelWordLookupPress);
+    document.addEventListener("pointercancel", cancelWordLookupPress);
+    document.addEventListener("pointermove", event => {
+        if (event.pointerId !== wordLookupPointerId || wordLookupTimer === null) return;
+        if (Math.hypot(event.clientX - wordPressX, event.clientY - wordPressY) > 10) {
+            cancelWordLookupPress();
+        }
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !wordPopup.classList.contains("hidden")) {
+            closeWordPopup();
+        }
+    });
+
+    bookText.addEventListener("pointerdown", event => {
+        if (wrapper.classList.contains("is-drawing")) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        wordLookupPointerId = event.pointerId;
+        wordPressX = event.clientX;
+        wordPressY = event.clientY;
+        wordLookupTimer = setTimeout(() => {
+            wordLookupTimer = null;
+            const word = wordAtPoint(wordPressX, wordPressY);
+            if (word) lookupWordAtPoint(word, wordPressX, wordPressY);
+        }, 550);
+    });
 
     function saveState() {
         saveBookInk(localStorage, bookId, {
