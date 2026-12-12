@@ -1,19 +1,44 @@
-from flask import render_template, Response, jsonify
+from flask import redirect, render_template, url_for
 from . import main
-from ..models import Book, BookContent
+from ..models import Book
 
 '''book view should go here'''
 @main.route("/")
 def index():
-    return render_template('index.html')
+    return redirect(url_for("main.book_map"))
+
+
+@main.route("/book-map")
+def book_map():
+    books = [
+        {"id": book.id, "title": book.title, "author": book.author}
+        for book in Book.query.filter(
+            Book.is_available.is_(True)
+        ).order_by(Book.title).limit(7).all()
+    ]
+    return render_template("book_map.html", books=books)
+
 
 @main.route("/book/info/<int:book_id>")
 def book_info(book_id):
-    return render_template('book_info.html', book_id=book_id)
+    book = Book.query.filter_by(id=book_id).first_or_404()
+    return render_template(
+        "book_info.html",
+        book_id=book.id,
+        book_title=book.title,
+        book_author=book.author,
+    )
+
 
 @main.route("/book/content/<int:book_id>")
 def book_content(book_id):
-    return render_template('book_content.html', book_id=book_id)
+    book = Book.query.filter_by(id=book_id).first_or_404()
+    return render_template(
+        "book_content.html",
+        book_id=book.id,
+        book_title=book.title,
+        book_author=book.author,
+    )
 
 @main.route("/statistics")
 def statistics():
