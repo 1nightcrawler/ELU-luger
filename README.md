@@ -10,7 +10,13 @@ A Tallinn University ELU project.
 
 ## Text import
 
-The planned input formats are `.json`, `.txt`, `.epub` and `.docx`; the import and conversion workflow is not yet complete in the current prototype. PDF support is not planned for now. The goal is to convert texts into a single JSON format, so they are easier to use with questions and reading features.
+Books are stored in the database. Import a plain-text book with:
+
+    flask import-book path/to/book.txt --author "Author Name"
+
+The first line of the file is the title; paragraphs are separated by blank lines. Files can be UTF-8 or Windows-1257 (older Estonian text files). A book with the same title and author is not imported twice.
+
+Only `.txt` is supported for now; `.docx` and `.epub` are planned. PDF is not supported.
 
 ## Technologies
 

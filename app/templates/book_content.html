@@ -15,6 +15,7 @@
     {{ macros.footer_navigation() }}
 {% endblock %}
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/reading-controls.js') }}" defer></script>
 <script type="module">
     import { loadBookInk, saveBookInk } from {{ url_for('static', filename='js/highlighter-storage.js')|tojson }};
 

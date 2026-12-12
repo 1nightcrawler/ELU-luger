@@ -1,6 +1,7 @@
 import os
 from app import create_app, db
 from flask_migrate import Migrate
+import click
 
 app = create_app(os.getenv('FLASK_CONFIG') or 'default')
 migrate = Migrate(app, db)
@@ -33,3 +34,20 @@ def seed():
     else:
         print(f"Example book exists, seed not finished.")
 
+
+@app.cli.command("import-book")
+@click.argument("path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--author", required=True, help="The book's author.")
+def import_book(path, author):
+    """Import a book from a .txt file."""
+    from app.importer import read_text_file, parse_txt, save_book
+
+    if not path.lower().endswith(".txt"):
+        raise click.ClickException("Only .txt files are supported for now.")
+    try:
+        title, paragraphs = parse_txt(read_text_file(path))
+        book = save_book(title, author, paragraphs)
+    except ValueError as error:
+        raise click.ClickException(str(error))
+
+    click.echo(f'Imported "{book.title}" ({len(paragraphs)} paragraphs) as book {book.id}.')
