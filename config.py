@@ -11,6 +11,9 @@ class DevelopmentConfig(Config):
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = os.environ.get('DEV_DATABASE_URL') or \
         'sqlite:///' + os.path.join(basedir, 'data-dev.sqlite')
+    APP_SECRET_KEY = 'super secret key' ## for dev
+    APP_PW_SALT = 'devpass'
+    APP_AUTH_SALT = 'devauth'
 
 class TestingConfig(Config):
     TESTING = True

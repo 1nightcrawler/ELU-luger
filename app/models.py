@@ -1,5 +1,11 @@
 from enum import Enum
 from . import db
+from flask import current_app
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy.orm import validates
+from itsdangerous import URLSafeTimedSerializer as Serializer
+from itsdangerous import BadSignature, SignatureExpired
 
 #TODO: implement tables to hold free answer, drag&drop, speaking (future)
 
@@ -62,18 +68,76 @@ class ClassroomEducator(db.Model):
 
 ##User-related entities
 
-class User(db.Model):
+class User(UserMixin, db.Model):
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100))
-    email = db.Column(db.String(100), unique = True, nullable = False)
-    role = db.Column(db.Enum(Role))
-    password_hash = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(254), unique = True, nullable = False)
+    role = db.Column(db.Enum(Role), nullable=False, default=Role.USER)
+    password_hash = db.Column(db.String(255), nullable=False)
+    confirmed = db.Column(db.Boolean, default=False, nullable=False)
     user_statistics = db.relationship('UserStatistics', uselist=False, cascade="all, delete-orphan", back_populates='user') #onetoOne
     book_progress = db.relationship('BookProgress', back_populates="user", cascade="all, delete-orphan")
     educator = db.relationship("Educator", uselist=False, cascade="all, delete-orphan", passive_deletes = True, back_populates="user")
     created_test_sets = db.relationship("BookTestSet", back_populates="creator")
     test_attempts = db.relationship("TestAttempt", back_populates="user")
+
+    def get_id(self):
+        return f"user:{self.id}"
+
+    @validates("email")
+    def normalize_email(self, key, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Email is required")
+        return value.strip().casefold()
+
+    @property
+    def password(self):
+        raise AttributeError('Cannot read attribute "password" ')
+
+    @password.setter
+    def password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def verify_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+    def generate_confirmation_token(self):
+        s = Serializer(current_app.config["APP_SECRET_KEY"])
+        return s.dumps({'confirm': self.id}, salt=current_app.config["APP_PW_SALT"])
+
+    def confirm(self, token):
+        s = Serializer(current_app.config["APP_SECRET_KEY"])
+        try:
+            data = s.loads(token, salt=current_app.config["APP_PW_SALT"], max_age=3600)
+        except (SignatureExpired, BadSignature):
+            return None
+        if data.get('confirm') != self.id:
+            return False
+        self.confirmed = True
+        db.session.add(self)
+        db.session.commit()
+        return True
+
+    def generate_auth_token(self):
+        s = Serializer(current_app.config["APP_SECRET_KEY"])
+        return s.dumps({'id': self.id}, salt=current_app.config["APP_AUTH_SALT"])
+
+    @staticmethod
+    def verify_auth_token(token, max_age):
+        s = Serializer(current_app.config["APP_SECRET_KEY"])
+        try:
+            data = s.loads(
+                token,
+                salt = current_app.config["APP_AUTH_SALT"],
+                max_age = max_age
+            )
+        except (BadSignature, SignatureExpired):
+            return None
+        user_id = data.get("id")
+        if not isinstance(user_id, int):
+            return None
+        return db.session.get(User, user_id)
 
 class Student(db.Model):
     __tablename__ = 'students'
