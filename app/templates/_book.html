@@ -1,14 +1,14 @@
 <article 
-    id="demo-book-card" 
+    id="book-card-{{ book_id }}"
     class="mx-auto w-30 items-center justify-center text-center text-slate-800" 
     aria-label="{{ book.title }} by {{ book.author }}"
 >
     <a
-        href="{{url_for('main.book_content', book_id=1)}}"
+        href="{{url_for('main.book_info', book_id=book_id) }}"
         class=" flex flex-col items-center justify-center cursor-pointer"
     >
-        <h2 class="m-0 text-sm font-bold leading-tight">Kevade</h2>
-        <p class="m-0 text-xs text-slate-600">Oskar Luts</p>
+        <h2 class="m-0 text-sm font-bold leading-tight">{{ book.title }}</h2>
+        <p class="m-0 text-xs text-slate-600">{{ book.author }}</p>
 
         <div id="book-cover" class="relative my-1 h-24 w-16 overflow-hidden rounded shadow-md">
             <img class="h-full w-full object-cover"

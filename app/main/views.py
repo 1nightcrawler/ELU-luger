@@ -1,48 +1,44 @@
-from flask import abort, render_template, Response, jsonify, request
+from flask import redirect, render_template, url_for
 from . import main
-from ..models import Book, BookContent
+from ..models import Book
 
 '''book view should go here'''
 @main.route("/")
 def index():
-    return render_template('index.html')
+    return redirect(url_for("main.book_map"))
 
 
-@main.route("/book-map/demo")
-def book_map_demo():
-    display_name = request.args.get("name", "").strip()[:60]
-    if not display_name:
-        abort(400)
+@main.route("/book-map")
+def book_map():
     books = [
-        {"title": book.title, "author": book.author}
+        {"id": book.id, "title": book.title, "author": book.author}
         for book in Book.query.filter(
             Book.is_available.is_(True)
         ).order_by(Book.title).limit(7).all()
     ]
-    sample_books = [
-        {"title": "Kevade", "author": "Oskar Luts"},
-        {"title": "The Paper Kingdom", "author": "Demo author"},
-        {"title": "The Clockwork Forest", "author": "Demo author"},
-        {"title": "The Secret Lighthouse", "author": "Demo author"},
-        {"title": "The Moonlit Library", "author": "Demo author"},
-        {"title": "The River of Stars", "author": "Demo author"},
-        {"title": "The Hidden Garden", "author": "Demo author"},
-    ]
-    books.extend(sample_books[len(books):])
-    return render_template(
-        "book_map_demo.html",
-        display_name=display_name,
-        books=books,
-    )
+    return render_template("book_map.html", books=books)
 
 
 @main.route("/book/info/<int:book_id>")
 def book_info(book_id):
-    return render_template('book_info.html', book_id=book_id)
+    book = Book.query.filter_by(id=book_id).first_or_404()
+    return render_template(
+        "book_info.html",
+        book_id=book.id,
+        book_title=book.title,
+        book_author=book.author,
+    )
+
 
 @main.route("/book/content/<int:book_id>")
 def book_content(book_id):
-    return render_template('book_content.html', book_id=book_id)
+    book = Book.query.filter_by(id=book_id).first_or_404()
+    return render_template(
+        "book_content.html",
+        book_id=book.id,
+        book_title=book.title,
+        book_author=book.author,
+    )
 
 @main.route("/statistics")
 def statistics():

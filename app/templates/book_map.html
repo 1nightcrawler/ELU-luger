@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros %}
+{% block header %}
+    {{ macros.header_navigation(type="default") }}
+{% endblock %}
+{% block content %}
+<section class="mx-auto flex max-w-md flex-col gap-2" aria-labelledby="book-map-title">
+    <h1 id="book-map-title" class="text-center text-xl font-bold">Raamatud</h1>
+
+    <div id="book-map-canvas" aria-label="Book map">
+        {% if books %}
+            <div class="main-book-node">
+                {% set book = books[0] %}
+                {% set book_id = book["id"] %}
+                {% include "_book.html" %}
+            </div>
+        {% else %}
+            <p class="text-center text-slate-600">No books are available yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+{% block footer %}
+    {{ macros.footer_navigation(role="USER") }}
+{% endblock %}

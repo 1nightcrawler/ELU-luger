@@ -2,7 +2,7 @@
     {% if role not in ("TEACHER", "ADMIN") and type == "default" %}
         <nav id="footer-navbar" class="flex gap-3 justify-around bg-white p-3 shadow">
             <a
-                href="{{ url_for('main.index') }}" 
+                href="{{ url_for('main.book_map') }}"
                 id="footer-navbar-books"
             >
                 <img 
@@ -47,7 +47,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro header_navigation(role="USER", type="default", book_id=None, display_name=None) %}
+{% macro header_navigation(role="USER", type="default", back_url=None, toolsDisabled=False, book_title="", book_author="") %}
     <div class="relative flex w-full items-center gap-4 p-1 px-4 bg-white border-2 border-transparent drop-shadow-lg rounded-2xl">
         {% if type == "default" %}
         <div>
@@ -60,14 +60,10 @@
         </div>
         <div id="user-info" class="flex flex-col items-center align-middle">
             <div>
-                {% if display_name %}
-                    <span>{{ display_name }}</span>
-                {% else %}
-                    <span>Juku</span>
-                    <span>Roll</span>
-                {% endif %}
+                <span>Juku</span>
+                <span>Roll</span>
             </div>
-            <span>{{ "Demo map" if display_name else "Grupp" }}</span>
+            <span>Grupp</span>
         </div>
         <div class="grow"></div>
         <div id="points" class="flex items-center align-middle gap-1">
@@ -90,30 +86,32 @@
         {% if type == "book" %}
         <div class="w-full">
             <div class="flex w-full gap-5 items-center justify-center">
-                <a href="{{ url_for('main.book_info', book_id=book_id) }}">
+                <a href="{{ back_url or url_for('main.book_map') }}" aria-label="Back">
                     <i data-lucide="arrow-left" class="size-7" aria-hidden="true"></i>
                 </a>
                 <div class="flex flex-col">
-                    <span>Kevade</span>
-                    <span>Oskar Luts</span>
+                    <span>{{ book_title }}</span>
+                    <span>{{ book_author }}</span>
                 </div>
                 <div class="grow"></div>
                 <div class="flex flex-row gap-3">
-                    <button>
-                        <img
-                            src="{{ url_for('static', filename='icons/search.svg') }}" 
-                            aria-hidden="true" 
-                            class="size-6"
-                        >
-                    </button>
-                    {% include 'tools/_highlighter.html' %}
-                    <button>
-                        <img
-                            src="{{ url_for('static', filename='icons/sliders-horizontal.svg') }}"
-                            aria-hidden="true" 
-                            class="size-6"
-                        >
-                    </button>
+                    {% if toolsDisabled != True %}
+                        <button>
+                            <img
+                                src="{{ url_for('static', filename='icons/search.svg') }}" 
+                                aria-hidden="true" 
+                                class="size-6"
+                            >
+                        </button>
+                        {% include 'tools/_highlighter.html' %}
+                        <button>
+                            <img
+                                src="{{ url_for('static', filename='icons/sliders-horizontal.svg') }}"
+                                aria-hidden="true" 
+                                class="size-6"
+                            >
+                        </button>
+                    {% endif %}
                 </div>                
             </div>
         </div>

@@ -6,18 +6,6 @@
 {% block content %}
 <div id="books-wrapper" class="flex flex-col align-middle">
     <h1 class="self-center font-bold text-3xl">Book Explorer</h1>
-    <section class="mx-auto my-4 w-full max-w-xl rounded-xl border border-slate-200 bg-white p-4" aria-labelledby="pseudo-login-title">
-        <h2 id="pseudo-login-title" class="text-xl font-semibold">Demo login</h2>
-        <p class="my-2 text-slate-600">Enter any name to open a demo book map. No account is created.</p>
-        <form action="/book-map/demo" method="get" class="flex flex-wrap items-end gap-3">
-            <label class="flex flex-col gap-1" for="demo-name">
-                Name
-                <input id="demo-name" name="name" type="text" maxlength="60" required
-                    class="rounded border border-slate-300 p-2">
-            </label>
-            <button type="submit" class="rounded-lg bg-blue-700 px-4 py-2 text-white">Continue</button>
-        </form>
-    </section>
 </div>
 {% endblock %}
 {% block footer %}
