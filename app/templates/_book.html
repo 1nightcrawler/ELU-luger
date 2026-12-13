@@ -4,7 +4,7 @@
     aria-label="{{ book.title }} by {{ book.author }}"
 >
     <a
-        href="{{url_for('main.book_info', book_id=book_id) }}"
+        href="{{ book.href }}"
         class=" flex flex-col items-center justify-center cursor-pointer"
     >
         <h2 class="m-0 text-sm font-bold leading-tight">{{ book.title }}</h2>
@@ -12,7 +12,7 @@
 
         <div id="book-cover-{{ book_id }}" class="relative my-1 h-24 w-16 overflow-hidden rounded shadow-md">
             <img class="h-full w-full object-cover"
-                src="{{ url_for('static', filename='assets/placeholder_book_cover.jpg') }}"
+                src="{{ book.cover_url }}"
                 alt="{{ book.title }} cover"
             >
         </div>

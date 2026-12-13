@@ -41,14 +41,12 @@ class BookMapFlowTestCase(unittest.TestCase):
         map_page = client.get("/", follow_redirects=True)
         self.assertEqual(map_page.status_code, 200)
         self.assertIn(b"Juku", map_page.data)
-        self.assertIn(b"Unique Test Book", map_page.data)
-        self.assertIn(b"Unique Test Author", map_page.data)
-        self.assertIn(b"Additional Test Book", map_page.data)
-        self.assertIn(b"Second Test Author", map_page.data)
+        self.assertIn(b"Libahunt", map_page.data)
+        self.assertIn(b'href="/book/info/demo/libahunt"', map_page.data)
+        self.assertNotIn(b"Unique Test Book", map_page.data)
+        self.assertNotIn(b"Additional Test Book", map_page.data)
         self.assertNotIn(b"Demo login", map_page.data)
         self.assertNotIn(b"DEMO", map_page.data)
-        self.assertIn(b'href="/book/info/1"', map_page.data)
-        self.assertIn(b'href="/book/info/2"', map_page.data)
 
         book_info_page = client.get("/book/info/1")
         self.assertEqual(book_info_page.status_code, 200)
@@ -65,9 +63,33 @@ class BookMapFlowTestCase(unittest.TestCase):
         self.assertEqual(User.query.count(), 0)
         self.assertEqual(BookProgress.query.count(), 0)
 
-    def test_book_map_shows_empty_state_when_no_books_exist(self):
+    def test_hardcoded_libahunt_works_without_database_tables(self):
+        db.drop_all()
         client = self.app.test_client()
-        map_page = client.get("/book-map")
 
+        map_page = client.get("/book-map")
         self.assertEqual(map_page.status_code, 200)
-        self.assertIn(b"No books are available yet.", map_page.data)
+        self.assertIn(b"Libahunt", map_page.data)
+        self.assertIn(b'href="/book/info/demo/libahunt"', map_page.data)
+
+        info_page = client.get("/book/info/demo/libahunt")
+        self.assertEqual(info_page.status_code, 200)
+        self.assertIn(b"August Kitzberg", info_page.data)
+        self.assertIn(b'href="/book/content/demo/libahunt"', info_page.data)
+        self.assertIn(b"/api/demo/libahunt", info_page.data)
+        cover_response = client.get("/demo/libahunt/cover")
+        self.assertEqual(cover_response.status_code, 200)
+        cover_response.close()
+
+        reader_page = client.get("/book/content/demo/libahunt")
+        self.assertEqual(reader_page.status_code, 200)
+        self.assertIn(b'href="/book/info/demo/libahunt"', reader_page.data)
+        self.assertIn(b"/api/demo/libahunt/content", reader_page.data)
+
+        demo_book = client.get("/api/demo/libahunt").get_json()
+        self.assertEqual(demo_book["title"], "Libahunt")
+        self.assertEqual(demo_book["author"], "August Kitzberg")
+
+        demo_content = client.get("/api/demo/libahunt/content").get_json()
+        self.assertTrue(demo_content["content"].startswith("Libahunt – esimene vaatus"))
+        self.assertIn("MANN", demo_content["content"])

@@ -20,7 +20,7 @@
         <img
             id="book-cover"
             class="h-72 w-48 rounded-xl bg-slate-200 object-cover shadow-md"
-            src="{{ url_for('static', filename='assets/placeholder_book_cover.jpg') }}"
+            src="{{ cover_url }}"
             alt="{{ book_title }} cover"
         >
     </div>
@@ -53,7 +53,7 @@
         <a
             id="read-book"
             class="inline-flex w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-            href="{{ url_for('main.book_content', book_id=book_id) }}"
+            href="{{ read_url }}"
             hidden
         >
             Read book
@@ -80,7 +80,7 @@
     const readBook = document.querySelector("#read-book");
     const errorMessage = document.querySelector("#book-error");
 
-    const infoFetchUrl = {{ url_for("api.get_book", id = book_id) | tojson }};
+    const infoFetchUrl = {{ info_fetch_url | tojson }};
 
     async function loadBookInfo() {
         try {

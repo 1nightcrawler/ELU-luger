@@ -3,7 +3,7 @@
 {% block header %}
     {{ macros.header_navigation(
         type="book",
-        back_url=url_for("main.book_info", book_id=book_id),
+        back_url=book_info_url,
         book_title=book_title,
         book_author=book_author
     ) }}
@@ -42,7 +42,7 @@
     const wordPopup = document.querySelector("#word-lookup-popup");
 
     const bookId = {{ book_id|tojson }};
-    const contentUrl = {{ url_for("api.get_book_content", book_id=book_id)|tojson }};
+    const contentUrl = {{ content_url|tojson }};
     const wordLookupUrl = {{ url_for("api.get_word_lookup")|tojson }};
     const svgNamespace = "http://www.w3.org/2000/svg";
     const savedState = loadBookInk(localStorage, bookId)
