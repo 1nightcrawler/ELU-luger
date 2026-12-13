@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% import "_macros.html" as macros %}
 {% block header %}
-    {{ macros.header_navigation(type="book", book_id=book_id) }}
+    {{ macros.header_navigation(
+        type="book",
+        back_url=url_for("main.book_info", book_id=book_id),
+        book_title=book_title,
+        book_author=book_author
+    ) }}
 {% endblock %}
 {% block content %}
 <div id="book-content-wrapper">

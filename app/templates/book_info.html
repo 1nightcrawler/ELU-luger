@@ -1,8 +1,124 @@
 {% extends "base.html" %}
 {% import "_macros.html" as macros %}
+
 {% block header %}
-    {{ macros.header_navigation() }}
+    {{ macros.header_navigation(
+        type="book",
+        book_title=book_title,
+        book_author=book_author,
+        toolsDisabled=True
+    ) }}
 {% endblock %}
+
+{% block content %}
+<article
+    id="book-details"
+    class="mx-auto my-4 w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-lg"
+    aria-busy="true"
+>
+    <div class="flex justify-center px-6 py-8">
+        <img
+            id="book-cover"
+            class="h-72 w-48 rounded-xl bg-slate-200 object-cover shadow-md"
+            src="{{ url_for('static', filename='assets/placeholder_book_cover.jpg') }}"
+            alt="{{ book_title }} cover"
+        >
+    </div>
+
+    <div class="flex flex-col gap-6 p-5 sm:p-8">
+        <header>
+            <h1 id="book-title" class="mt-2 text-2xl font-bold leading-tight text-slate-900">{{ book_title }}</h1>
+            <p id="book-author" class="mt-2 text-lg text-slate-600">{{ book_author }}</p>
+        </header>
+
+        <dl class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-50 p-4">
+                <dt class="text-sm font-medium text-slate-600">Year</dt>
+                <dd id="book-year" class="mt-1 font-semibold text-slate-900">—</dd>
+            </div>
+            <div class="rounded-xl bg-slate-50 p-4">
+                <dt class="text-sm font-medium text-slate-600">Pages</dt>
+                <dd id="book-pages" class="mt-1 font-semibold text-slate-900">—</dd>
+            </div>
+            <div class="col-span-2 rounded-xl bg-slate-50 p-4">
+                <dt class="text-sm font-medium text-slate-600">Availability</dt>
+                <dd>
+                    <span id="book-availability" class="mt-2 inline-flex rounded-full bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-700">
+                        Checking…
+                    </span>
+                </dd>
+            </div>
+        </dl>
+
+        <a
+            id="read-book"
+            class="inline-flex w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            href="{{ url_for('main.book_content', book_id=book_id) }}"
+            hidden
+        >
+            Read book
+        </a>
+
+        <p id="book-error" class="rounded-xl bg-red-50 p-4 text-red-700" role="alert" hidden></p>
+    </div>
+</article>
+{% endblock %}
+
 {% block footer %}
     {{ macros.footer_navigation() }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const details = document.querySelector("#book-details");
+    const title = document.querySelector("#book-title");
+    const cover = document.querySelector("#book-cover");
+    const author = document.querySelector("#book-author");
+    const year = document.querySelector("#book-year");
+    const pages = document.querySelector("#book-pages");
+    const availability = document.querySelector("#book-availability");
+    const readBook = document.querySelector("#read-book");
+    const errorMessage = document.querySelector("#book-error");
+
+    const infoFetchUrl = {{ url_for("api.get_book", id = book_id) | tojson }};
+
+    async function loadBookInfo() {
+        try {
+            const response = await fetch(infoFetchUrl);
+            if (!response.ok) {
+                throw new Error(
+                    response.status === 404 
+                    ? "Book not found." 
+                    : "Could not load book information."
+                );
+            }
+
+            const book = await response.json();
+
+            title.textContent = book.title || "Untitled";
+            cover.alt = `${title.textContent} cover`;
+            author.textContent = book.author || "Unknown author";
+            year.textContent = book.year ?? "Not provided";
+            pages.textContent = book.pages == null
+                ? "Not provided"
+                : `${book.pages} ${book.pages === 1 ? "page" : "pages"}`;
+
+            if (book.is_available) {
+                availability.textContent = "Available";
+                availability.classList.remove("bg-slate-200", "text-slate-700");
+                availability.classList.add("bg-emerald-100", "text-emerald-800");
+                readBook.hidden = false;
+            } else {
+                availability.textContent = "Currently unavailable";
+            }
+        } catch (error) {
+            errorMessage.textContent = error.message;
+            errorMessage.hidden = false;
+        } finally {
+            details.setAttribute("aria-busy", "false");
+        }
+    }
+
+    loadBookInfo();
+</script>
 {% endblock %}
