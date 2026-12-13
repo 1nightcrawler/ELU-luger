@@ -1,0 +1,6 @@
+# KiCad local/temporary files - not part of the design
+.history/
+*.lck
+*.kicad_prl
+*-backups/
+fp-info-cache
