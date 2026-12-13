@@ -237,3 +237,5 @@ __marimo__/
 
 # Local book files (may be copyrighted) - never commit
 books/
+# Pre-fetched Ekilex lookups (generated on the device)
+content/demo/word_cache.json

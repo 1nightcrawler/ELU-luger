@@ -1,9 +1,40 @@
 import json
+import re
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 
 API_BASE_URL = "https://ekilex.ee/api"
+
+# Pre-fetched lookups (see scripts/build_word_cache.py), so word lookup also
+# works without internet. Keys are lower-case words.
+CACHE_PATH = Path(__file__).resolve().parents[1] / "content" / "demo" / "word_cache.json"
+_cache = None
+
+
+def cache_key(word):
+    return word.strip("'’-").lower()
+
+
+def get_cache():
+    global _cache
+    if _cache is None:
+        try:
+            _cache = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError):
+            _cache = {}
+    return _cache
+
+
+def words_in_text(text):
+    """Unique words of a text, in order, as cache keys (same rules as the reader)."""
+    seen = []
+    for token in re.findall(r"[\w'’\-]+", text):
+        word = cache_key(token)
+        if word and not word.isdigit() and word not in seen:
+            seen.append(word)
+    return seen
 
 
 def get_json(path, api_key):
