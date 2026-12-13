@@ -10,20 +10,22 @@
         <h2 class="m-0 text-sm font-bold leading-tight">{{ book.title }}</h2>
         <p class="m-0 text-xs text-slate-600">{{ book.author }}</p>
 
-        <div id="book-cover" class="relative my-1 h-24 w-16 overflow-hidden rounded shadow-md">
+        <div id="book-cover-{{ book_id }}" class="relative my-1 h-24 w-16 overflow-hidden rounded shadow-md">
             <img class="h-full w-full object-cover"
                 src="{{ url_for('static', filename='assets/placeholder_book_cover.jpg') }}"
                 alt="{{ book.title }} cover"
             >
         </div>
-        <progress 
-            class="w-full accent-blue-700" 
-            value="0"
-            max="{{ book.pages|default(431, true) }}" 
-            aria-label="0 pages read"
-        ></progress>
-        <div class="flex w-full justify-center gap-1 text-xs text-slate-600">
-            <strong>0/{{ book.pages|default(431, true) }} loetud</strong>
-        </div>
+        {% if book.pages %}
+            <progress
+                class="w-full accent-blue-700"
+                value="0"
+                max="{{ book.pages }}"
+                aria-label="0 of {{ book.pages }} pages read"
+            ></progress>
+            <div class="flex w-full justify-center gap-1 text-xs text-slate-600">
+                <strong>0/{{ book.pages }} loetud</strong>
+            </div>
+        {% endif %}
     </a>
 </article>

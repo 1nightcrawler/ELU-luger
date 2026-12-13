@@ -11,10 +11,15 @@ def index():
 @main.route("/book-map")
 def book_map():
     books = [
-        {"id": book.id, "title": book.title, "author": book.author}
+        {
+            "id": book.id,
+            "title": book.title,
+            "author": book.author,
+            "pages": book.pages,
+        }
         for book in Book.query.filter(
             Book.is_available.is_(True)
-        ).order_by(Book.title).limit(7).all()
+        ).order_by(Book.title).all()
     ]
     return render_template("book_map.html", books=books)
 

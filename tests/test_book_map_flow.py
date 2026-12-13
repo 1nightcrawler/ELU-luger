@@ -17,11 +17,20 @@ class BookMapFlowTestCase(unittest.TestCase):
         self.app_context.pop()
 
     def test_home_redirects_directly_to_book_map(self):
-        db.session.add(Book(
-            title="Unique Test Book",
-            author="Unique Test Author",
-            is_available=True,
-        ))
+        db.session.add_all([
+            Book(
+                title="Unique Test Book",
+                author="Unique Test Author",
+                pages=123,
+                is_available=True,
+            ),
+            Book(
+                title="Additional Test Book",
+                author="Second Test Author",
+                pages=456,
+                is_available=True,
+            ),
+        ])
         db.session.commit()
         client = self.app.test_client()
 
@@ -34,9 +43,12 @@ class BookMapFlowTestCase(unittest.TestCase):
         self.assertIn(b"Juku", map_page.data)
         self.assertIn(b"Unique Test Book", map_page.data)
         self.assertIn(b"Unique Test Author", map_page.data)
+        self.assertIn(b"Additional Test Book", map_page.data)
+        self.assertIn(b"Second Test Author", map_page.data)
         self.assertNotIn(b"Demo login", map_page.data)
         self.assertNotIn(b"DEMO", map_page.data)
         self.assertIn(b'href="/book/info/1"', map_page.data)
+        self.assertIn(b'href="/book/info/2"', map_page.data)
 
         book_info_page = client.get("/book/info/1")
         self.assertEqual(book_info_page.status_code, 200)
