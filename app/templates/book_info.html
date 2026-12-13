@@ -33,18 +33,18 @@
 
         <dl class="grid grid-cols-2 gap-3">
             <div class="rounded-xl bg-slate-50 p-4">
-                <dt class="text-sm font-medium text-slate-600">Year</dt>
+                <dt class="text-sm font-medium text-slate-600">Ilmumisaasta</dt>
                 <dd id="book-year" class="mt-1 font-semibold text-slate-900">—</dd>
             </div>
             <div class="rounded-xl bg-slate-50 p-4">
-                <dt class="text-sm font-medium text-slate-600">Pages</dt>
+                <dt class="text-sm font-medium text-slate-600">Lehekülgi</dt>
                 <dd id="book-pages" class="mt-1 font-semibold text-slate-900">—</dd>
             </div>
             <div class="col-span-2 rounded-xl bg-slate-50 p-4">
-                <dt class="text-sm font-medium text-slate-600">Availability</dt>
+                <dt class="text-sm font-medium text-slate-600">Saadavus</dt>
                 <dd>
                     <span id="book-availability" class="mt-2 inline-flex rounded-full bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-700">
-                        Checking…
+                        Kontrollin…
                     </span>
                 </dd>
             </div>
@@ -56,7 +56,7 @@
             href="{{ read_url }}"
             hidden
         >
-            Read book
+            Loe raamatut
         </a>
 
         <p id="book-error" class="rounded-xl bg-red-50 p-4 text-red-700" role="alert" hidden></p>
@@ -88,28 +88,28 @@
             if (!response.ok) {
                 throw new Error(
                     response.status === 404 
-                    ? "Book not found." 
-                    : "Could not load book information."
+                    ? "Raamatut ei leitud." 
+                    : "Raamatu andmeid ei saanud laadida."
                 );
             }
 
             const book = await response.json();
 
-            title.textContent = book.title || "Untitled";
+            title.textContent = book.title || "Pealkirjata";
             cover.alt = `${title.textContent} cover`;
-            author.textContent = book.author || "Unknown author";
-            year.textContent = book.year ?? "Not provided";
+            author.textContent = book.author || "Autor teadmata";
+            year.textContent = book.year ?? "Pole märgitud";
             pages.textContent = book.pages == null
-                ? "Not provided"
-                : `${book.pages} ${book.pages === 1 ? "page" : "pages"}`;
+                ? "Pole märgitud"
+                : `${book.pages}`;
 
             if (book.is_available) {
-                availability.textContent = "Available";
+                availability.textContent = "Saadaval";
                 availability.classList.remove("bg-slate-200", "text-slate-700");
                 availability.classList.add("bg-emerald-100", "text-emerald-800");
                 readBook.hidden = false;
             } else {
-                availability.textContent = "Currently unavailable";
+                availability.textContent = "Hetkel pole saadaval";
             }
         } catch (error) {
             errorMessage.textContent = error.message;

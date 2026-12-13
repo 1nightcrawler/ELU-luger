@@ -380,7 +380,7 @@
     });
 
     eraseAllButton.addEventListener("click", () => {
-        if (!window.confirm("Erase all highlights for this book? This cannot be undone.")) return;
+        if (!window.confirm("Kas kustutada selle raamatu kõik esiletõstud? Seda ei saa tagasi võtta.")) return;
 
         strokes = [];
         isErasing = false;
@@ -519,7 +519,7 @@
         })
         .catch(error => {
             console.error("Could not load book content", error);
-            bookText.textContent = "Could not load book content.";
+            bookText.textContent = "Raamatu sisu ei saanud laadida.";
             bookText.setAttribute("aria-busy", "false");
             sizeLayer();
         });
