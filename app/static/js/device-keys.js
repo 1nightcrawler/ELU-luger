@@ -13,6 +13,12 @@
   // (3) Actions that must fire only once per press, even if the key is held.
   const NO_REPEAT = new Set(["press", "aux1", "aux2"]);
 
+  // Fallbacks when no page handles the action itself.
+  const DEFAULTS = {
+    aux1: () => history.back(),     // button 3 = browser back
+    aux2: () => history.forward(),  // button 4 = browser forward
+  };
+
   // (1) Is the user typing into something right now?
   function isTyping(element) {
     if (!element) return false;
@@ -34,7 +40,11 @@
     if (isTyping(event.target)) return;                  // (1)
 
     const deviceEvent = new CustomEvent("device:" + action, { cancelable: true });
-    const handled = !document.dispatchEvent(deviceEvent);
+    let handled = !document.dispatchEvent(deviceEvent);
+    if (!handled && DEFAULTS[action]) {
+      DEFAULTS[action]();
+      handled = true;  // also stops the browser's own Page Up/Down scroll
+    }
     if (handled) event.preventDefault();                 // (2)
   });
 })();

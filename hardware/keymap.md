@@ -15,8 +15,10 @@ not the key, so changing a key or pin never affects them.
 | Encoder clockwise     | D7 (A), D8 (B) | `ArrowUp`    | `up`    |
 | Encoder anticlockwise | D7 (A), D8 (B) | `ArrowDown`  | `down`  |
 
-What `aux1`, `aux2`, `press`, `up` and `down` do is not decided yet. Each
-page can give them its own meaning.
+By default `aux1` goes back to the previous web page and `aux2` goes forward,
+like a browser's back and forward buttons. A page can override this by
+handling the event itself. What `press`, `up` and `down` do is up to each
+page.
 
 ## Wiring
 
