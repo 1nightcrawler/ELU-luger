@@ -50,6 +50,20 @@ python -m pip install -r requirements.txt
 
 The `myenv/` environment used by one developer is local to that machine. Create your own `.venv/`; do not copy or commit a virtual environment.
 
+## Secrets (`.env`)
+
+Some features need keys that must not be committed. Put them in a file named
+`.env` in the repository root; it is ignored by Git:
+
+```text
+EKILEX_API_KEY=your-api-key
+```
+
+`flask run` loads `.env` automatically (python-dotenv), and so do the scripts
+in `scripts/`. Restart `flask run` after changing it. A variable already set
+in your shell takes precedence over `.env`. Without the key, everything works
+except word lookup. Ask the team for the key privately.
+
 ## Initialize or update the local database
 
 The repository already contains a Flask-Migrate repository in `migrations/` and an initial schema revision. For a fresh clone, apply the committed migrations:
@@ -61,7 +75,7 @@ flask db current
 
 Run these from the repository root with the virtual environment active. Flask reads `FLASK_APP=run.py` from `.flaskenv`. Do **not** run `db init` for the normal setup: that command creates a new migration repository, and this project already has one. The development configuration uses `DEV_DATABASE_URL` when it is set; otherwise it uses the SQLite file `data-dev.sqlite` at the repository root. The test configuration similarly accepts `TEST_DATABASE_URL` and otherwise uses `data-test.sqlite` at the repository root.
 
-The database file is local state and is ignored by Git. Keep important local data backed up separately; migrations reproduce the schema, not the contents of a developer's database. There is currently no seed-data command, so a fresh database starts without book records, user accounts, classrooms, or assessment records.
+The database file is local state and is ignored by Git. Keep important local data backed up separately; migrations reproduce the schema, not the contents of a developer's database. A fresh database is empty. `flask seed` adds one example book, and `flask import-book` imports a `.txt` book (see the README); there is no seed data for users, classrooms or assessments yet.
 
 For more detail about tables, relationships, and current limitations, see [Database model](database.md).
 
@@ -76,6 +90,10 @@ flask run
 The installed `python-dotenv` package lets Flask CLI load `.flaskenv` automatically. That file points Flask to `run.py`, enables debug mode, and selects the development configuration, so you do not need to pass `--app` or `--debug` manually. Open <http://127.0.0.1:5000/> in your browser. The current application is an early prototype; the active route renders the landing page, while much of the database model describes functionality that does not yet have complete application routes or workflows.
 
 Stop the development server with `Ctrl+C`.
+
+Before the first run, build the frontend assets once (see the next two
+sections): `npm install`, `npx vite build` (icons) and the Tailwind build.
+Without them the pages load unstyled and without icons.
 
 ## Adding icons
 
@@ -171,14 +189,23 @@ app/
   api/                API blueprint
   main/               main web blueprint and views
   templates/          Jinja templates
+  ekilex.py           Ekilex word lookup and offline cache
 migrations/
   versions/           committed Alembic/Flask-Migrate revisions
-tests/
-  test_basics.py      unittest tests for app setup
+frontend/
+  main.js             icon bundle entry point (Vite)
+scripts/
+  build_word_cache.py pre-fetch word lookups for offline use
+  ekilex.py           look up a word from the command line
+content/demo/         demo text and cover
+hardware/             Arduino firmware, Pi setup, schematic
+tests/                unittest tests (python) and node tests (.mjs)
 docs/
   getting-started.md  this guide
   database.md         data model reference
+  api-call.md         Ekilex word lookup
 requirements.txt      Python dependencies
+.env                  local secrets (not in Git)
 ```
 
 ## Troubleshooting

@@ -37,10 +37,36 @@ pip install -r requirements.txt
 FLASK_CONFIG=production flask db upgrade
 FLASK_CONFIG=production flask seed
 npm ci
+npx vite build
 npx tailwindcss -i ./app/static/css/style.css -o ./app/static/dist/tailwind.css --config ./tailwind.config.js
 ```
 
 The device uses the **production** config, with its own database `data.sqlite`.
+`npx vite build` builds the icon bundle (`app/static/dist/app.js`); without it,
+icons such as the back arrow are missing.
+
+### Word lookup (Ekilex API key)
+
+Holding a word on the reading page looks it up in Ekilex. Put the API key in
+`.env` in the repository root (never commit it):
+
+```bash
+echo 'EKILEX_API_KEY=your-key' > .env
+chmod 600 .env
+```
+
+The service reads this file (`EnvironmentFile=` in `lugemisseade.service`).
+`flask run` and the scripts load it themselves via python-dotenv.
+
+Lookups need internet. To make the demo text work offline (and instantly),
+pre-fetch every word of it once while the Pi is online:
+
+```bash
+python scripts/build_word_cache.py content/demo/libahunt-act1.txt
+```
+
+This writes `content/demo/word_cache.json` (not in Git). Restart the service
+afterwards. Running it again only fetches words that are still missing.
 
 ## 4. App service
 
@@ -58,12 +84,19 @@ If your username isn't `user`, change it in the service file first (3 places).
 ```bash
 sudo raspi-config nonint do_boot_behaviour B2     # console auto-login
 cat hardware/pi/kiosk-profile.sh >> ~/.profile
+cp hardware/pi/kiosk-start.sh ~/ && chmod +x ~/kiosk-start.sh
 sudo cp hardware/pi/90-ignore-hdmi-cec-input.rules /etc/udev/rules.d/   # no mouse cursor
 sudo cp hardware/pi/91-touchscreen-rotate-180.rules /etc/udev/rules.d/  # touch matches the rotated screen
 sudo reboot
 ```
 
 After the reboot the app appears full-screen by itself.
+
+`~/.profile` starts **cage**, which runs `~/kiosk-start.sh`: it rotates the
+screen and opens Chromium. To show a different page at start-up, change the
+URL at the end of `~/kiosk-start.sh` and run `pkill cage`. Keeping these
+steps in a script avoids nested quotes in `~/.profile`, where a quoting
+mistake leaves a black screen.
 
 ## Why there is no mouse cursor
 
@@ -84,7 +117,8 @@ sudo libinput list-devices | grep -E "^(Device|Capabilities)"
 ## Screen rotation
 
 The screen is mounted upside down, so the kiosk rotates the picture 180°
-(`wlr-randr --transform 180` in `kiosk-profile.sh`) and the udev rule
+(`wlr-randr --transform 180` in `kiosk-start.sh`, applied to every
+connected output, so it works on either micro-HDMI port) and the udev rule
 `91-touchscreen-rotate-180.rules` rotates the touch input to match. Both are
 needed: rotating only the picture makes taps land in the opposite corner.
 There is no automatic rotation (the device has no accelerometer).
@@ -119,6 +153,20 @@ boots, until a prompt appears instead of the kiosk.
 Always shut down with `sudo poweroff` or Fn+F10 on the Pi 400 keyboard;
 pulling the power can corrupt the SD card.
 
+If Git on the Pi fails with errors like `bad object` or `object file ... is
+empty`, the repository was damaged (usually by a power cut). Don't repair it;
+move it aside and clone again:
+
+```bash
+sudo systemctl stop lugemisseade
+cd ~ && mv ELU-luger ELU-luger-old
+git clone https://github.com/1nightcrawler/ELU-luger.git
+cp ELU-luger-old/data.sqlite ELU-luger-old/.env ELU-luger/
+```
+
+Then repeat section 3 from `python3 -m venv venv` (fresh venv and
+`node_modules`), rebuild the word cache if used, and start the service.
+
 ## Updating the device
 
 ```bash
@@ -129,10 +177,14 @@ source venv/bin/activate
 pip install -r requirements.txt
 FLASK_CONFIG=production flask db upgrade
 npm ci
+npx vite build
 npx tailwindcss -i ./app/static/css/style.css -o ./app/static/dist/tailwind.css --config ./tailwind.config.js
 sudo systemctl restart lugemisseade
 pkill cage                        # kiosk restarts and reloads the page
 ```
+
+If the service file in the repository changed, copy it again first
+(section 4) and run `sudo systemctl daemon-reload`.
 
 ## Getting out of the kiosk
 

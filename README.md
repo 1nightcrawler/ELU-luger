@@ -6,7 +6,6 @@ matched to their level and answer reading comprehension questions;
 teachers can follow their progress.
 
 A Tallinn University ELU project.
-**Status:** early prototype, in development.
 
 ## Text import
 
@@ -18,6 +17,13 @@ The first line of the file is the title; paragraphs are separated by blank lines
 
 Only `.txt` is supported for now; `.docx` and `.epub` are planned. PDF is not supported.
 
+## Word lookup
+
+Holding a word on the reading page shows its base form and definitions from
+[Ekilex](https://ekilex.ee) (EKI's dictionary API). It needs an API key in
+`.env` (`EKILEX_API_KEY=...`, never committed) and internet. Words of the demo
+text can be pre-fetched for offline use; see [Word lookup](docs/api-call.md).
+
 ## Technologies
 
 Python + Flask (backend), HTML/CSS/JS (frontend), SQLite (database).
@@ -27,6 +33,9 @@ Target hardware: Raspberry Pi 400 with a touchscreen.
 
 - [Setting up and running the development environment](docs/getting-started.md)
 - [Database model](docs/database.md)
+- [Word lookup (Ekilex)](docs/api-call.md)
+- [Raspberry Pi setup](hardware/pi/README.md)
+- [Input buttons and encoder: key map](hardware/keymap.md); wiring schematic in `hardware/schematic/`
 
 Instructions for running the app, migrations and the development workflow are in the getting-started guide.
 
@@ -35,7 +44,13 @@ Instructions for running the app, migrations and the development workflow are in
 - `app/` – Flask application, models and templates
 - `migrations/` – database migrations
 - `docs/` – development and database documentation
-- `content/texts/` – planned location for reading texts; not yet created in the prototype
+- `frontend/` – JavaScript bundled by Vite (icons)
+- `scripts/` – helper scripts (Ekilex lookup, word cache)
+- `content/demo/` – demo text (Libahunt, act one) and its cover
+- `content/texts/` – planned location for reading texts
+- `hardware/input/` – Arduino firmware for the buttons and encoder (PlatformIO)
+- `hardware/pi/` – Raspberry Pi kiosk setup
+- `hardware/schematic/` – KiCad wiring schematic (+ PDF)
 
 ## Development workflow
 
